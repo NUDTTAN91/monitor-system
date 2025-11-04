@@ -1,0 +1,20 @@
+version: '3.3'
+
+services:
+  monitor:
+    # build: .
+    image: nudttan91/monitor-system:20251104
+    container_name: server-monitor
+    ports:
+      - "8080:80"
+    volumes:
+      - ./data:/app/data
+    environment:
+      - TZ=Asia/Shanghai
+    restart: always
+    networks:
+      - monitor-network
+
+networks:
+  monitor-network:
+    driver: bridge

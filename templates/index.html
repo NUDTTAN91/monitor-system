@@ -1,0 +1,2207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>主机管理 - 服务器监控系统</title>
+    <link href="/static/css/bootstrap.min.css" rel="stylesheet">
+    <link href="/static/css/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0f1419;
+            --bg-card: #1a1f2e;
+            --bg-card-hover: #252b3b;
+            --border-color: #2d3748;
+            --text-primary: #e2e8f0;
+            --text-secondary: #a0aec0;
+            --accent-blue: #3b82f6;
+            --accent-green: #10b981;
+            --accent-yellow: #f59e0b;
+            --accent-red: #ef4444;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0f1419 0%, #1a1f2e 100%);
+            color: var(--text-primary);
+            font-family: 'Microsoft YaHei', 'Segoe UI', sans-serif;
+            min-height: 100vh;
+        }
+
+        .navbar {
+            background: rgba(26, 31, 46, 0.95) !important;
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border-color);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        .navbar-brand {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--accent-blue) !important;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            background: var(--bg-card-hover);
+            box-shadow: 0 8px 24px rgba(59, 130, 246, 0.2);
+        }
+
+        .card-header {
+            background: transparent;
+            border-bottom: 1px solid var(--border-color);
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        .form-control, .form-select {
+            background: rgba(15, 20, 25, 0.6);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            transition: all 0.3s ease;
+        }
+
+        .form-control::placeholder {
+            color: #9ca3af;
+        }
+
+        .form-label {
+            color: var(--text-primary);
+            font-weight: 500;
+        }
+
+        .form-control:focus, .form-select:focus {
+            background: rgba(15, 20, 25, 0.8);
+            border-color: var(--accent-blue);
+            color: var(--text-primary);
+            box-shadow: 0 0 0 0.2rem rgba(59, 130, 246, 0.25);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            border: none;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            border: none;
+        }
+
+        .btn-info {
+            background: #3b82f6;
+            border: none;
+            color: #ffffff;
+        }
+
+        .btn-warning {
+            background: #f59e0b;
+            border: none;
+            color: #ffffff;
+        }
+
+        .badge.bg-primary {
+            background: #3b82f6 !important;
+        }
+
+        .badge.bg-danger {
+            background: #ef4444 !important;
+        }
+
+        .table {
+            color: var(--text-primary);
+        }
+
+        .table-dark {
+            --bs-table-bg: rgba(26, 31, 46, 0.6);
+            --bs-table-striped-bg: rgba(45, 55, 72, 0.6);
+            --bs-table-hover-bg: rgba(59, 130, 246, 0.1);
+            --bs-table-color: #e2e8f0;
+            border-color: var(--border-color);
+        }
+
+        .table-dark thead th {
+            color: #e2e8f0;
+            font-weight: 600;
+        }
+
+        .table-dark tbody td {
+            color: #e2e8f0;
+        }
+
+        .card-header {
+            background: transparent;
+            border-bottom: 1px solid var(--border-color);
+            font-weight: 600;
+            font-size: 1.1rem;
+            color: var(--text-primary);
+        }
+
+        .badge {
+            font-weight: 600;
+            padding: 0.5em 0.8em;
+        }
+
+        .status-online {
+            background: var(--accent-green);
+            animation: pulse 2s infinite;
+        }
+
+        .status-offline {
+            background: var(--accent-red);
+        }
+
+        .status-initializing {
+            background: var(--accent-yellow);
+            animation: blink 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        @keyframes blink {
+            0%, 50%, 100% { opacity: 1; }
+            25%, 75% { opacity: 0.5; }
+        }
+
+        .metric-card {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(37, 99, 235, 0.05) 100%);
+            border-left: 4px solid var(--accent-blue);
+        }
+
+        .metric-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--accent-blue);
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            background: rgba(15, 20, 25, 0.4);
+            border-radius: 8px;
+            padding: 15px;
+        }
+
+        .alert-warning {
+            background: rgba(245, 158, 11, 0.2);
+            border-color: var(--accent-yellow);
+            color: #fbbf24;
+        }
+
+        .alert-danger {
+            background: rgba(239, 68, 68, 0.2);
+            border-color: var(--accent-red);
+            color: #fca5a5;
+        }
+
+        .alert-danger strong,
+        .alert-warning strong {
+            color: #ffffff;
+        }
+
+        h6 {
+            color: var(--text-primary);
+        }
+
+        h2 {
+            color: var(--text-primary);
+        }
+
+        .form-check-label {
+            color: var(--text-primary);
+        }
+
+        .modal-content {
+            background: var(--bg-card);
+            color: var(--text-primary);
+        }
+
+        .modal-header {
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .modal-footer {
+            border-top: 1px solid var(--border-color);
+        }
+
+        .modal-title {
+            color: var(--text-primary);
+        }
+
+        .btn-close {
+            filter: invert(1);
+        }
+
+        /* 确保暗色主题下的颜色对比度 */
+        .text-muted {
+            color: #9ca3af !important;
+        }
+
+        .text-success {
+            color: #34d399 !important;
+        }
+
+        .text-warning {
+            color: #fbbf24 !important;
+        }
+
+        .text-danger {
+            color: #f87171 !important;
+        }
+
+        .text-primary {
+            color: #60a5fa !important;
+        }
+
+        .text-info {
+            color: #3b82f6 !important;
+        }
+
+        /* 滚动条美化 */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-dark);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #4a5568;
+        }
+
+        /* 亮色主题 */
+        body.light-theme {
+            --bg-dark: #f8f9fa;
+            --bg-card: #ffffff;
+            --bg-card-hover: #f1f3f5;
+            --border-color: #dee2e6;
+            --text-primary: #212529;
+            --text-secondary: #6c757d;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        }
+
+        body.light-theme .navbar {
+            background: rgba(255, 255, 255, 0.95) !important;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        body.light-theme .navbar-brand,
+        body.light-theme .nav-link {
+            color: #212529 !important;
+        }
+
+        body.light-theme .nav-link.active {
+            color: #0d6efd !important;
+        }
+
+        body.light-theme .table-dark {
+            --bs-table-bg: #ffffff;
+            --bs-table-striped-bg: #f8f9fa;
+            --bs-table-hover-bg: rgba(59, 130, 246, 0.05);
+            --bs-table-color: #212529;
+            border-color: #dee2e6;
+        }
+
+        body.light-theme .table-dark thead {
+            background: #e9ecef;
+            color: #212529;
+        }
+
+        body.light-theme .table-dark thead th {
+            color: #000;
+        }
+
+        body.light-theme .alert-warning {
+            background: #fff3cd;
+            border-color: #ffc107;
+            color: #664d03;
+        }
+
+        body.light-theme .alert-danger {
+            background: #f8d7da;
+            border-color: #dc3545;
+            color: #842029;
+        }
+
+        body.light-theme .text-muted {
+            color: #6c757d !important;
+        }
+
+        body.light-theme .text-success {
+            color: #198754 !important;
+        }
+
+        body.light-theme .text-warning {
+            color: #ffc107 !important;
+        }
+
+        body.light-theme .text-danger {
+            color: #dc3545 !important;
+        }
+
+        body.light-theme .text-primary {
+            color: #0d6efd !important;
+        }
+
+        body.light-theme .text-info {
+            color: #0dcaf0 !important;
+        }
+
+        body.light-theme .btn-outline-light {
+            color: #212529;
+            border-color: #dee2e6;
+        }
+
+        body.light-theme .btn-outline-light:hover {
+            background: #e9ecef;
+            border-color: #dee2e6;
+            color: #212529;
+        }
+
+        body.light-theme .btn-info {
+            background: #0dcaf0;
+            border-color: #0dcaf0;
+            color: #000;
+        }
+
+        body.light-theme .btn-warning {
+            background: #ffc107;
+            border-color: #ffc107;
+            color: #000;
+        }
+
+        body.light-theme .btn-danger {
+            background: #dc3545;
+            border-color: #dc3545;
+            color: #fff;
+        }
+
+        body.light-theme .badge.bg-primary {
+            background: #0d6efd !important;
+        }
+
+        body.light-theme .status-online {
+            background: #198754 !important;
+        }
+
+        body.light-theme .card-header {
+            color: #212529;
+        }
+
+        /* 网速数值平滑过渡动画 */
+        .metric-speed-down,
+        .metric-speed-up {
+            transition: all 1s ease-in-out;
+        }
+
+        .metric-total-down,
+        .metric-total-up {
+            transition: all 0.5s ease;
+        }
+
+        body.light-theme strong {
+            color: #000;
+        }
+
+        body.light-theme .form-control,
+        body.light-theme .form-select {
+            background: #ffffff;
+            border: 1px solid #ced4da;
+            color: #212529;
+        }
+
+        body.light-theme .form-control::placeholder {
+            color: #6c757d;
+        }
+
+        body.light-theme .form-label {
+            color: #212529;
+        }
+
+        body.light-theme .form-control:focus,
+        body.light-theme .form-select:focus {
+            background: #ffffff;
+            border-color: #86b7fe;
+            color: #212529;
+            box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+        }
+
+        body.light-theme .table-dark tbody td {
+            color: #212529;
+        }
+
+        body.light-theme .table-dark tbody tr:hover td {
+            color: #000;
+        }
+
+        body.light-theme h6,
+        body.light-theme h2 {
+            color: #212529;
+        }
+
+        body.light-theme .form-check-label {
+            color: #212529;
+        }
+
+        body.light-theme .modal-content {
+            background: #ffffff;
+            color: #212529;
+        }
+
+        body.light-theme .modal-title {
+            color: #212529;
+        }
+
+        body.light-theme .btn-close {
+            filter: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar navbar-expand-lg navbar-dark mb-4">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/">
+                <i class="bi bi-pc-display-horizontal"></i> 服务器监控系统
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/">主机管理</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/dashboard">监控大屏</a>
+                    </li>
+                    <li class="nav-item">
+                        <button class="btn btn-sm btn-outline-light ms-2" data-bs-toggle="modal" data-bs-target="#defaultThresholdModal">
+                            <i class="bi bi-gear-fill"></i> 默认阈值
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="btn btn-sm btn-outline-light ms-2" id="themeToggle">
+                            <i class="bi bi-moon-fill"></i> 切换主题
+                        </button>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid">
+        <!-- 主机管理页面 -->
+        <section id="hosts" class="mb-5">
+            <h2 class="mb-4"><i class="bi bi-hdd-network"></i> 主机管理</h2>
+            
+            <div class="row">
+                <!-- 添加主机表单 -->
+                <div class="col-lg-4 mb-4">
+                    <div class="card">
+                        <div class="card-header">
+                            <i class="bi bi-plus-circle"></i> 添加监控主机
+                        </div>
+                        <div class="card-body">
+                            <form>
+                                <div class="mb-3">
+                                    <label class="form-label">主机IP地址</label>
+                                    <input type="text" class="form-control" name="ip" id="ip" placeholder="192.168.1.100" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">SSH端口</label>
+                                    <input type="number" class="form-control" name="port" id="port" value="22">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">用户名</label>
+                                    <input type="text" class="form-control" name="username" id="username" placeholder="root" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">密码</label>
+                                    <input type="password" class="form-control" name="password" id="password" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">主机备注</label>
+                                    <input type="text" class="form-control" name="description" id="description" placeholder="Web服务器">
+                                </div>
+                                <hr>
+                                <h6 class="mb-3">告警阈值设置</h6>
+                                <div class="mb-3">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="thresholdType" id="useDefault" value="default" checked>
+                                        <label class="form-check-label" for="useDefault">
+                                            使用默认阈值
+                                        </label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="thresholdType" id="useCustom" value="custom">
+                                        <label class="form-check-label" for="useCustom">
+                                            自定义阈值
+                                        </label>
+                                    </div>
+                                </div>
+                                <div id="customThresholds" style="display: none;">
+                                    <div class="mb-3">
+                                        <label class="form-label">CPU告警阈倿 (%)</label>
+                                        <input type="number" class="form-control" name="cpu_threshold" id="cpu_threshold" value="80" min="0" max="100">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">内存告警阈倿 (%)</label>
+                                        <input type="number" class="form-control" name="mem_threshold" id="mem_threshold" value="85" min="0" max="100">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">磁盘告警阈倿 (%)</label>
+                                        <input type="number" class="form-control" name="disk_threshold" id="disk_threshold" value="90" min="0" max="100">
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn btn-primary w-100">
+                                    <i class="bi bi-plus-lg"></i> 添加主机
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 主机列表 -->
+                <div class="col-lg-8 mb-4">
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <span><i class="bi bi-list-ul"></i> 主机列表</span>
+                            <span class="badge bg-primary" id="hostCount">共0台主机</span>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-dark table-striped table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>状态</th>
+                                            <th>主机IP</th>
+                                            <th>备注</th>
+                                            <th>CPU</th>
+                                            <th>内存</th>
+                                            <th>磁盘</th>
+                                            <th>最后更新</th>
+                                            <th>操作</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="hostTableBody">
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 告警信息 -->
+                    <div class="card mt-4">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <span><i class="bi bi-exclamation-triangle"></i> 活跃告警</span>
+                            <button class="btn btn-sm btn-outline-primary" onclick="viewAllAlerts()">
+                                <i class="bi bi-list-ul"></i> 查看全部
+                            </button>
+                        </div>
+                        <div class="card-body" id="alertsContainer">
+                            <p class="text-muted text-center mb-0">暂无告警</p>
+                        </div>
+                    </div>
+
+                    <!-- 状态变更记录 -->
+                    <div class="card mt-4">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <span><i class="bi bi-arrow-left-right"></i> 主机状态变更</span>
+                            <button class="btn btn-sm btn-outline-primary" onclick="viewAllStatusChanges()">
+                                <i class="bi bi-list-ul"></i> 查看全部
+                            </button>
+                        </div>
+                        <div class="card-body" id="statusChangesContainer">
+                            <p class="text-muted text-center mb-0">暂无记录</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- 默认阈值设置模态框 -->
+    <div class="modal fade" id="defaultThresholdModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-gear-fill"></i> 默认告警阈值设置</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i> 设置后，新添加的主机默认使用这些阈值
+                    </div>
+                    <form id="defaultThresholdForm">
+                        <div class="mb-3">
+                            <label class="form-label">CPU告警阈倿 (%)</label>
+                            <input type="number" class="form-control" id="default_cpu" value="80" min="0" max="100" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">内存告警阈倿 (%)</label>
+                            <input type="number" class="form-control" id="default_mem" value="85" min="0" max="100" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">磁盘告警阈倿 (%)</label>
+                            <input type="number" class="form-control" id="default_disk" value="90" min="0" max="100" required>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="saveDefaultThresholds()">保存</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 查看详情模态框 -->
+    <div class="modal fade" id="hostDetailModal" tabindex="-1">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-info-circle"></i> 主机详情</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="hostDetailContent">
+                    <div class="text-center">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">加载中...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 编辑主机模态框 -->
+    <div class="modal fade" id="editHostModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-pencil"></i> 编辑主机</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="editHostForm">
+                        <input type="hidden" id="edit_host_id">
+                        <div class="mb-3">
+                            <label class="form-label">主机IP地址</label>
+                            <input type="text" class="form-control" id="edit_ip" readonly>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">SSH端口</label>
+                            <input type="number" class="form-control" id="edit_port">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">用户名</label>
+                            <input type="text" class="form-control" id="edit_username">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">密码（留空则不修改）</label>
+                            <input type="password" class="form-control" id="edit_password" placeholder="留空不修改">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">主机备注</label>
+                            <input type="text" class="form-control" id="edit_description">
+                        </div>
+                        <hr>
+                        <h6 class="mb-3">告警阈值</h6>
+                        <div class="mb-3">
+                            <label class="form-label">CPU告警阈倿 (%)</label>
+                            <input type="number" class="form-control" id="edit_cpu_threshold" min="0" max="100">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">内存告警阈倿 (%)</label>
+                            <input type="number" class="form-control" id="edit_mem_threshold" min="0" max="100">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">磁盘告警阈倿 (%)</label>
+                            <input type="number" class="form-control" id="edit_disk_threshold" min="0" max="100">
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="saveHostEdit()">保存修改</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 查看全部告警模态框 -->
+    <div class="modal fade" id="allAlertsModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-exclamation-triangle"></i> 全部活跃告警</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="allAlertsContent" style="max-height: 500px; overflow-y: auto;">
+                    <p class="text-muted text-center">加载中...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 查看全部状态变更模态框 -->
+    <div class="modal fade" id="allStatusChangesModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-arrow-left-right"></i> 全部主机状态变更</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="allStatusChangesContent" style="max-height: 500px; overflow-y: auto;">
+                    <p class="text-muted text-center">加载中...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/bootstrap.bundle.min.js"></script>
+    <script src="/static/js/app.js"></script>
+    <script src="/static/js/echarts.min.js"></script>
+    <script>
+        // 主题切换功能
+        const themeToggle = document.getElementById('themeToggle');
+        const body = document.body;
+        const icon = themeToggle.querySelector('i');
+        
+        // 从 localStorage 加载主题
+        const savedTheme = localStorage.getItem('theme');
+        if (savedTheme === 'light') {
+            body.classList.add('light-theme');
+            icon.classList.remove('bi-moon-fill');
+            icon.classList.add('bi-sun-fill');
+        }
+        
+        // 切换主题
+        themeToggle.addEventListener('click', () => {
+            body.classList.toggle('light-theme');
+            
+            if (body.classList.contains('light-theme')) {
+                icon.classList.remove('bi-moon-fill');
+                icon.classList.add('bi-sun-fill');
+                localStorage.setItem('theme', 'light');
+            } else {
+                icon.classList.remove('bi-sun-fill');
+                icon.classList.add('bi-moon-fill');
+                localStorage.setItem('theme', 'dark');
+            }
+        });
+
+        // 默认阈值管理
+        function getDefaultThresholds() {
+            const defaults = localStorage.getItem('defaultThresholds');
+            return defaults ? JSON.parse(defaults) : { cpu: 80, mem: 85, disk: 90 };
+        }
+
+        function saveDefaultThresholds() {
+            const cpu = parseInt(document.getElementById('default_cpu').value);
+            const mem = parseInt(document.getElementById('default_mem').value);
+            const disk = parseInt(document.getElementById('default_disk').value);
+            
+            localStorage.setItem('defaultThresholds', JSON.stringify({ cpu, mem, disk }));
+            Utils.showNotification('默认阈值保存成功！', 'success');
+            
+            // 关闭模态框
+            const modal = bootstrap.Modal.getInstance(document.getElementById('defaultThresholdModal'));
+            if (modal) modal.hide();
+        }
+
+        // 初始化默认阈值
+        function initDefaultThresholds() {
+            const defaults = getDefaultThresholds();
+            document.getElementById('default_cpu').value = defaults.cpu;
+            document.getElementById('default_mem').value = defaults.mem;
+            document.getElementById('default_disk').value = defaults.disk;
+        }
+
+        // 阈值类型切换
+        document.querySelectorAll('input[name="thresholdType"]').forEach(radio => {
+            radio.addEventListener('change', (e) => {
+                const customDiv = document.getElementById('customThresholds');
+                if (e.target.value === 'custom') {
+                    customDiv.style.display = 'block';
+                    // 加载默认值到自定义输入框
+                    const defaults = getDefaultThresholds();
+                    document.getElementById('cpu_threshold').value = defaults.cpu;
+                    document.getElementById('mem_threshold').value = defaults.mem;
+                    document.getElementById('disk_threshold').value = defaults.disk;
+                } else {
+                    customDiv.style.display = 'none';
+                }
+            });
+        });
+
+        // 页面数据刷新器
+        let refresher;
+
+        // 加载主机列表
+        async function loadHosts() {
+            try {
+                const response = await API.get('/api/hosts');
+                if (response.success) {
+                    renderHosts(response.data);
+                }
+            } catch (error) {
+                console.error('加载主机列表失败:', error);
+            }
+        }
+
+        // 渲染主机列表
+        function renderHosts(hosts) {
+            const tbody = document.getElementById('hostTableBody');
+            const hostCount = document.getElementById('hostCount');
+            if (hostCount) hostCount.textContent = `共${hosts.length}台主机`;
+
+            if (!tbody) return;
+
+            if (hosts.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="8" class="text-center text-muted">
+                            <i class="bi bi-inbox fs-3 d-block mb-2"></i>
+                            暂无主机数据
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = hosts.map(host => {
+                const metric = host.latest_metric;
+                
+                // 状态徽章显示
+                let statusBadge;
+                if (host.status === 'initializing') {
+                    statusBadge = '<span class="badge status-initializing">初始化中...</span>';
+                } else if (host.status === 'online') {
+                    statusBadge = '<span class="badge status-online">在线</span>';
+                } else {
+                    statusBadge = '<span class="badge status-offline">离线</span>';
+                }
+
+                let cpuBadge = '-', memBadge = '-', diskBadge = '-', updateTime = '-';
+
+                if (metric) {
+                    const cpuColor = metric.cpu_usage > 80 ? 'danger' : (metric.cpu_usage > 60 ? 'warning' : 'success');
+                    const memColor = metric.mem_usage > 85 ? 'danger' : (metric.mem_usage > 60 ? 'warning' : 'success');
+                    const diskColor = metric.disk_usage > 90 ? 'danger' : (metric.disk_usage > 60 ? 'warning' : 'success');
+
+                    cpuBadge = `<span class="text-${cpuColor}">${(metric.cpu_usage || 0).toFixed(1)}%</span>`;
+                    memBadge = `<span class="text-${memColor}">${(metric.mem_usage || 0).toFixed(1)}%</span>`;
+                    diskBadge = `<span class="text-${diskColor}">${(metric.disk_usage || 0).toFixed(1)}%</span>`;
+                    // 使用data-timestamp存储时间戳，用于实时更新
+                    updateTime = `<small class="live-time" data-timestamp="${metric.timestamp}">${Utils.formatTime(metric.timestamp)}</small>`;
+                }
+
+                return `
+                    <tr>
+                        <td>${statusBadge}</td>
+                        <td><strong>${host.ip}</strong></td>
+                        <td>${host.description || '-'}</td>
+                        <td>${cpuBadge}</td>
+                        <td>${memBadge}</td>
+                        <td>${diskBadge}</td>
+                        <td>${updateTime}</td>
+                        <td>
+                            <button class="btn btn-sm btn-info me-1" onclick="viewHostDetail(${host.id})" title="查看详情">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                            <button class="btn btn-sm btn-warning me-1" onclick="editHost(${host.id})" title="编辑">
+                                <i class="bi bi-pencil"></i>
+                            </button>
+                            <button class="btn btn-sm btn-danger" onclick="deleteHost(${host.id}, '${host.ip}')" title="删除">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // 加载告警列表
+        async function loadAlerts() {
+            try {
+                const response = await API.get('/api/alerts');
+                if (response.success) {
+                    renderAlerts(response.data);
+                }
+            } catch (error) {
+                console.error('加载告警列表失败:', error);
+            }
+        }
+
+        // 加载状态变更记录
+        async function loadStatusChanges() {
+            try {
+                const response = await API.get('/api/status-changes?limit=10');  // 恢复limit
+                if (response.success) {
+                    renderStatusChanges(response.data);
+                }
+            } catch (error) {
+                console.error('加载状态变更记录失败:', error);
+            }
+        }
+
+        // 渲染告警列表
+        function renderAlerts(alerts) {
+            const container = document.getElementById('alertsContainer');
+            
+            if (alerts.length === 0) {
+                container.innerHTML = '<p class="text-muted text-center mb-0">暂无告警</p>';
+                return;
+            }
+
+            // 只显示最新5条
+            const displayAlerts = alerts.slice(0, 5);
+            
+            container.innerHTML = displayAlerts.map(alert => {
+                const typeMap = {
+                    'cpu': 'CPU使用率',
+                    'memory': '内存使用率',
+                    'disk': '磁盘使用率'
+                };
+                const alertClass = alert.current_value > alert.threshold + 10 ? 'danger' : 'warning';
+
+                return `
+                    <div class="alert alert-${alertClass} d-flex align-items-center mb-2" role="alert">
+                        <i class="bi bi-exclamation-circle-fill me-2 fs-5"></i>
+                        <div class="flex-grow-1">
+                            <strong>${alert.ip}</strong> ${alert.description ? `(${alert.description})` : ''} - 
+                            ${typeMap[alert.alert_type]} <strong>${alert.current_value.toFixed(1)}%</strong> 
+                            超过阈值 ${alert.threshold}%
+                        </div>
+                        <small class="text-muted live-time" data-timestamp="${alert.created_at}">${Utils.formatTime(alert.created_at)}</small>
+                    </div>
+                `;
+            }).join('');
+            
+            // 如果有超过5条，显示提示
+            if (alerts.length > 5) {
+                container.innerHTML += `<p class="text-muted text-center mb-0 mt-2">还有 ${alerts.length - 5} 条告警，<a href="#" onclick="viewAllAlerts(); return false;">查看全部</a></p>`;
+            }
+        }
+
+        // 渲染状态变更记录
+        function renderStatusChanges(changes) {
+            const container = document.getElementById('statusChangesContainer');
+            
+            if (changes.length === 0) {
+                container.innerHTML = '<p class="text-muted text-center mb-0">暂无记录</p>';
+                return;
+            }
+
+            // 只显示最新5条
+            const displayChanges = changes.slice(0, 5);
+            
+            container.innerHTML = displayChanges.map(change => {
+                let alertClass, icon, statusText;
+                
+                if (change.new_status === 'online') {
+                    alertClass = 'success';
+                    icon = 'arrow-up-circle-fill';
+                    statusText = '上线';
+                } else if (change.new_status === 'initializing') {
+                    alertClass = 'warning';
+                    icon = 'hourglass-split';
+                    statusText = '初始化中';
+                } else {
+                    alertClass = 'secondary';
+                    icon = 'arrow-down-circle-fill';
+                    statusText = '离线';
+                }
+                
+                const isOnline = change.new_status === 'online';
+
+                return `
+                    <div class="alert alert-${alertClass} d-flex align-items-center mb-2" role="alert">
+                        <i class="bi bi-${icon} me-2 fs-5"></i>
+                        <div class="flex-grow-1">
+                            <strong>${change.ip}</strong> ${change.description ? `(${change.description})` : ''} 
+                            ${change.old_status ? `从 <span class="badge bg-secondary">${change.old_status}</span>` : ''}
+                            变为 <span class="badge ${isOnline ? 'status-online' : 'status-offline'}">${statusText}</span>
+                        </div>
+                        <small class="text-muted">${Utils.formatDateTime(change.changed_at)}</small>
+                    </div>
+                `;
+            }).join('');
+            
+            // 如果有超过5条，显示提示
+            if (changes.length > 5) {
+                container.innerHTML += `<p class="text-muted text-center mb-0 mt-2">还有 ${changes.length - 5} 条记录，<a href="#" onclick="viewAllStatusChanges(); return false;">查看全部</a></p>`;
+            }
+        }
+
+        // 实时更新所有时间显示（每秒更新）
+        function updateLiveTimes() {
+            document.querySelectorAll('.live-time').forEach(element => {
+                const timestamp = element.getAttribute('data-timestamp');
+                if (timestamp) {
+                    element.textContent = Utils.formatTime(timestamp);
+                }
+            });
+        }
+
+        // 启动实时时间更新定时器
+        setInterval(updateLiveTimes, 1000);
+
+        // 添加主机
+        const form = document.querySelector('#hosts form');
+        if (form) {
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                
+                const formData = new FormData(e.target);
+                const data = Object.fromEntries(formData);
+                
+                // 转换数字类型
+                data.port = parseInt(data.port) || 22;
+                
+                // 根据选择的阈值类型设置阈值
+                const thresholdType = document.querySelector('input[name="thresholdType"]:checked').value;
+                if (thresholdType === 'default') {
+                    // 使用默认阈值
+                    const defaults = getDefaultThresholds();
+                    data.cpu_threshold = defaults.cpu;
+                    data.mem_threshold = defaults.mem;
+                    data.disk_threshold = defaults.disk;
+                } else {
+                    // 使用自定义阈值
+                    data.cpu_threshold = parseInt(data.cpu_threshold) || 80;
+                    data.mem_threshold = parseInt(data.mem_threshold) || 85;
+                    data.disk_threshold = parseInt(data.disk_threshold) || 90;
+                }
+
+                try {
+                    const response = await API.post('/api/hosts', data);
+                    if (response.success) {
+                        Utils.showNotification('主机添加成功！', 'success');
+                        e.target.reset();
+                        // 重置为默认阈值
+                        document.getElementById('useDefault').checked = true;
+                        document.getElementById('customThresholds').style.display = 'none';
+                        loadHosts();
+                        loadAlerts();
+                        loadStatusChanges();
+                    } else {
+                        Utils.showNotification('添加失败: ' + response.message, 'danger');
+                    }
+                } catch (error) {
+                    Utils.showNotification('添加失败: ' + error.message, 'danger');
+                }
+            });
+        }
+
+        // 删除主机
+        async function deleteHost(hostId, ip) {
+            if (!confirm(`确定要删除主机 ${ip} 吗？\n删除后相关的监控数据和告警也会被删除。`)) {
+                return;
+            }
+
+            try {
+                const response = await API.delete(`/api/hosts/${hostId}`);
+                if (response.success) {
+                    Utils.showNotification('主机删除成功！', 'success');
+                    loadHosts();
+                    loadAlerts();
+                    loadStatusChanges();
+                } else {
+                    Utils.showNotification('删除失败: ' + response.message, 'danger');
+                }
+            } catch (error) {
+                Utils.showNotification('删除失败: ' + error.message, 'danger');
+            }
+        }
+
+        // 查看主机详情
+        let detailRefreshTimer = null;  // 详情页自动刷新定时器
+        let currentDetailHostId = null;  // 当前查看的主机ID
+        let currentTimeRange = 1;  // 当前时间范围（小时）
+        let customTimeStart = null;  // 自定义开始时间
+        let customTimeEnd = null;  // 自定义结束时间
+        let chartRefreshPaused = false;  // 图表刷新暂停状态
+        
+        async function viewHostDetail(hostId) {
+            currentDetailHostId = hostId;
+            const modalElement = document.getElementById('hostDetailModal');
+            const modal = new bootstrap.Modal(modalElement);
+            
+            // 先显示模态框
+            modal.show();
+            
+            // 等待模态框完全显示后再加载数据
+            modalElement.addEventListener('shown.bs.modal', async function onShown() {
+                // 移除事件监听，防止重复触发
+                modalElement.removeEventListener('shown.bs.modal', onShown);
+                
+                // 加载数据
+                await loadHostDetailData(hostId);
+                
+                // 设置时间范围选择器事件
+                setupTimeRangeSelector();
+                
+                // 启动自动刷新（每1秒刷新一次）
+                if (detailRefreshTimer) {
+                    clearInterval(detailRefreshTimer);
+                }
+                detailRefreshTimer = setInterval(() => {
+                    if (currentDetailHostId) {
+                        loadHostDetailData(currentDetailHostId, true);  // true表示是更新
+                    }
+                }, 1000);
+            }, { once: true });
+            
+            // 模态框关闭时停止刷新
+            modalElement.addEventListener('hidden.bs.modal', function onHidden() {
+                modalElement.removeEventListener('hidden.bs.modal', onHidden);
+                if (detailRefreshTimer) {
+                    clearInterval(detailRefreshTimer);
+                    detailRefreshTimer = null;
+                }
+                currentDetailHostId = null;
+                chartRefreshPaused = false;  // 重置暂停状态
+            }, { once: true });
+        }
+        
+        // 加载主机详情数据
+        async function loadHostDetailData(hostId, isUpdate = false) {
+            try {
+                // 加载主机信息
+                const hostResponse = await API.get(`/api/hosts/${hostId}`);
+                if (!hostResponse.success) {
+                    document.getElementById('hostDetailContent').innerHTML = 
+                        `<div class="alert alert-danger">加载失败: ${hostResponse.message}</div>`;
+                    return;
+                }
+                
+                // 加载历史数据
+                let historyUrl;
+                if (customTimeStart && customTimeEnd) {
+                    // 自定义时间范围
+                    historyUrl = `/api/metrics/${hostId}/history?start=${customTimeStart}&end=${customTimeEnd}`;
+                } else {
+                    // 预设时间范围
+                    historyUrl = `/api/metrics/${hostId}/history?hours=${currentTimeRange}`;
+                }
+                
+                const historyResponse = await API.get(historyUrl);
+                const historyData = historyResponse.success ? historyResponse.data : [];
+                
+                // 获取数据范围信息（更新模式也需要更新）
+                if (historyData.length > 0) {
+                    const firstTime = new Date(historyData[0].timestamp + ' UTC');
+                    const lastTime = new Date(historyData[historyData.length - 1].timestamp + ' UTC');
+                    const rangeInfo = document.getElementById('dataRangeInfo');
+                    if (rangeInfo) {
+                        rangeInfo.textContent = `数据范围：${firstTime.toLocaleString('zh-CN')} ~ ${lastTime.toLocaleString('zh-CN')}`;
+                    }
+                } else {
+                    const rangeInfo = document.getElementById('dataRangeInfo');
+                    if (rangeInfo) {
+                        rangeInfo.textContent = '暂无数据';
+                    }
+                }
+                
+                renderHostDetail(hostResponse.data, historyData, isUpdate);
+            } catch (error) {
+                document.getElementById('hostDetailContent').innerHTML = 
+                    `<div class="alert alert-danger">加载失败: ${error.message}</div>`;
+            }
+        }
+        
+        // 设置时间范围选择器
+        async function setupTimeRangeSelector() {
+            // 监听时间范围按钮
+            document.querySelectorAll('input[name="timeRange"]').forEach(radio => {
+                // 移除旧的监听器，避免重复绑定
+                const newRadio = radio.cloneNode(true);
+                radio.parentNode.replaceChild(newRadio, radio);
+                
+                newRadio.addEventListener('change', async (e) => {
+                    const customDiv = document.getElementById('customTimeRange');
+                    if (e.target.value === 'custom') {
+                        customDiv.style.display = 'block';
+                        
+                        // 获取数据范围
+                        if (currentDetailHostId) {
+                            try {
+                                const response = await API.get(`/api/metrics/${currentDetailHostId}/date-range`);
+                                if (response.success && response.data) {
+                                    const minTime = new Date(response.data.min_time + ' UTC');
+                                    const maxTime = new Date(response.data.max_time + ' UTC');
+                                    
+                                    // 设置input的min和max
+                                    const startInput = document.getElementById('startTime');
+                                    const endInput = document.getElementById('endTime');
+                                    
+                                    startInput.min = formatDateTimeLocal(minTime);
+                                    startInput.max = formatDateTimeLocal(maxTime);
+                                    endInput.min = formatDateTimeLocal(minTime);
+                                    endInput.max = formatDateTimeLocal(maxTime);
+                                    
+                                    // 设置默认时间：最近1小时或数据范围内
+                                    const now = new Date();
+                                    const oneHourAgo = new Date(now.getTime() - 3600000);
+                                    
+                                    // 确保默认时间在数据范围内
+                                    const defaultEnd = now < maxTime ? now : maxTime;
+                                    const defaultStart = oneHourAgo > minTime ? oneHourAgo : minTime;
+                                    
+                                    endInput.value = formatDateTimeLocal(defaultEnd);
+                                    startInput.value = formatDateTimeLocal(defaultStart);
+                                    
+                                    // 显示数据范围提示
+                                    const rangeInfo = document.getElementById('dataRangeInfo');
+                                    if (rangeInfo) {
+                                        rangeInfo.textContent = `数据范围：${minTime.toLocaleString('zh-CN')} ~ ${maxTime.toLocaleString('zh-CN')}`;
+                                    }
+                                } else {
+                                    // 没有数据，设置默认时间
+                                    const now = new Date();
+                                    const oneHourAgo = new Date(now.getTime() - 3600000);
+                                    document.getElementById('endTime').value = formatDateTimeLocal(now);
+                                    document.getElementById('startTime').value = formatDateTimeLocal(oneHourAgo);
+                                }
+                            } catch (error) {
+                                console.error('获取数据范围失败:', error);
+                                // 错误时设置默认时间
+                                const now = new Date();
+                                const oneHourAgo = new Date(now.getTime() - 3600000);
+                                document.getElementById('endTime').value = formatDateTimeLocal(now);
+                                document.getElementById('startTime').value = formatDateTimeLocal(oneHourAgo);
+                            }
+                        }
+                    } else {
+                        customDiv.style.display = 'none';
+                        currentTimeRange = parseInt(e.target.value);
+                        customTimeStart = null;
+                        customTimeEnd = null;
+                        if (currentDetailHostId) {
+                            loadHostDetailData(currentDetailHostId);
+                        }
+                    }
+                });
+            });
+        }
+        
+        // 应用自定义时间范围
+        function applyCustomTimeRange() {
+            const startTime = document.getElementById('startTime').value;
+            const endTime = document.getElementById('endTime').value;
+            
+            if (!startTime || !endTime) {
+                Utils.showNotification('请选择开始和结束时间', 'warning');
+                return;
+            }
+            
+            if (new Date(startTime) >= new Date(endTime)) {
+                Utils.showNotification('开始时间必须早于结束时间', 'warning');
+                return;
+            }
+            
+            // 转换为UTC时间字符串
+            customTimeStart = new Date(startTime).toISOString();
+            customTimeEnd = new Date(endTime).toISOString();
+            
+            if (currentDetailHostId) {
+                loadHostDetailData(currentDetailHostId);
+            }
+        }
+        
+        // 格式化为datetime-local格式
+        function formatDateTimeLocal(date) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            const hours = String(date.getHours()).padStart(2, '0');
+            const minutes = String(date.getMinutes()).padStart(2, '0');
+            return `${year}-${month}-${day}T${hours}:${minutes}`;
+        }
+
+        // 渲染主机详情
+        function renderHostDetail(host, historyData, isUpdate = false) {
+            const metric = host.latest_metric;
+            const content = document.getElementById('hostDetailContent');
+            
+            // 如果是更新模式，只更新图表，不重新渲染整个HTML
+            if (isUpdate && window.hostDetailChart && !window.hostDetailChart.isDisposed()) {
+                // 只有在未暂停时才更新图表
+                if (!chartRefreshPaused) {
+                    updateHistoryChart(historyData);
+                }
+                // 当前数据始终更新
+                if (metric) {
+                    updateCurrentMetrics(metric);
+                }
+                return;
+            }
+            
+            let metricHtml = '<p class="text-muted">暂无监控数据</p>';
+            if (metric) {
+                // 计算总流量（转换为GB）
+                const totalDown = (metric.net_bytes_recv / (1024 * 1024 * 1024)).toFixed(2);
+                const totalUp = (metric.net_bytes_sent / (1024 * 1024 * 1024)).toFixed(2);
+                
+                metricHtml = `
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <h6><i class="bi bi-cpu"></i> CPU使用率</h6>
+                            <div class="progress" style="height: 25px;">
+                                <div class="progress-bar metric-cpu ${metric.cpu_usage > 80 ? 'bg-danger' : metric.cpu_usage > 60 ? 'bg-warning' : 'bg-success'}" 
+                                     style="width: ${metric.cpu_usage}%">${metric.cpu_usage.toFixed(1)}%</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <h6><i class="bi bi-memory"></i> 内存使用率</h6>
+                            <div class="progress" style="height: 25px;">
+                                <div class="progress-bar metric-mem ${metric.mem_usage > 85 ? 'bg-danger' : metric.mem_usage > 60 ? 'bg-warning' : 'bg-success'}" 
+                                     style="width: ${metric.mem_usage}%">${metric.mem_usage.toFixed(1)}%</div>
+                            </div>
+                            <small class="text-muted metric-mem-detail">已用: ${metric.mem_used}MB / 总计: ${metric.mem_total}MB</small>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <h6><i class="bi bi-hdd"></i> 磁盘使用率</h6>
+                            <div class="progress" style="height: 25px;">
+                                <div class="progress-bar metric-disk ${metric.disk_usage > 90 ? 'bg-danger' : metric.disk_usage > 60 ? 'bg-warning' : 'bg-success'}" 
+                                     style="width: ${metric.disk_usage}%">${metric.disk_usage.toFixed(1)}%</div>
+                            </div>
+                            <small class="text-muted metric-disk-detail">已用: ${metric.disk_used}MB / 总计: ${metric.disk_total}MB</small>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <h6><i class="bi bi-arrow-down-circle text-primary"></i> 下载速度</h6>
+                            <p class="fs-4 mb-0 text-primary metric-speed-down">${metric.net_speed_down || 0} MB/s</p>
+                            <small class="text-muted metric-total-down">总下载: ${totalDown} GB</small>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <h6><i class="bi bi-arrow-up-circle text-success"></i> 上传速度</h6>
+                            <p class="fs-4 mb-0 text-success metric-speed-up">${metric.net_speed_up || 0} MB/s</p>
+                            <small class="text-muted metric-total-up">总上传: ${totalUp} GB</small>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <h6><i class="bi bi-activity"></i> 系统负载</h6>
+                            <p class="mb-0 metric-load">${metric.load_avg || '-'}</p>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <h6><i class="bi bi-clock"></i> 运行时间</h6>
+                            <p class="mb-0 metric-uptime">${metric.uptime || '-'}</p>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            content.innerHTML = `
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <h5><i class="bi bi-hdd-network"></i> ${host.ip}</h5>
+                        <p class="text-muted mb-1"><strong>备注:</strong> ${host.description || '无'}</p>
+                        <p class="text-muted mb-1"><strong>SSH端口:</strong> ${host.port}</p>
+                        <p class="text-muted mb-1"><strong>用户名:</strong> ${host.username}</p>
+                        <p class="text-muted mb-1"><strong>状态:</strong> 
+                            <span class="badge ${host.status === 'online' ? 'status-online' : 'status-offline'}">
+                                ${host.status === 'online' ? '在线' : '离线'}
+                            </span>
+                        </p>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="mb-3"><i class="bi bi-bell"></i> 告警阈值设置</h6>
+                        <div class="row">
+                            <div class="col-4">
+                                <p class="mb-1"><strong>CPU:</strong> ${host.cpu_threshold}%</p>
+                            </div>
+                            <div class="col-4">
+                                <p class="mb-1"><strong>内存:</strong> ${host.mem_threshold}%</p>
+                            </div>
+                            <div class="col-4">
+                                <p class="mb-1"><strong>磁盘:</strong> ${host.disk_threshold}%</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <hr>
+                <h6 class="mb-3"><i class="bi bi-bar-chart"></i> 当前监控数据</h6>
+                ${metricHtml}
+                <hr>
+                <div class="row mb-3">
+                    <div class="col-md-12">
+                        <h6 class="mb-3"><i class="bi bi-graph-up"></i> 历史数据趋势</h6>
+                        <div class="d-flex align-items-center mb-3">
+                            <label class="me-2">时间范围：</label>
+                            <div class="btn-group me-3" role="group" id="timeRangeButtons">
+                                <input type="radio" class="btn-check" name="timeRange" id="range1h" value="1" autocomplete="off">
+                                <label class="btn btn-outline-primary btn-sm" for="range1h">1小时</label>
+                                
+                                <input type="radio" class="btn-check" name="timeRange" id="range3h" value="3" autocomplete="off">
+                                <label class="btn btn-outline-primary btn-sm" for="range3h">3小时</label>
+                                
+                                <input type="radio" class="btn-check" name="timeRange" id="range6h" value="6" autocomplete="off">
+                                <label class="btn btn-outline-primary btn-sm" for="range6h">6小时</label>
+                                
+                                <input type="radio" class="btn-check" name="timeRange" id="range12h" value="12" autocomplete="off">
+                                <label class="btn btn-outline-primary btn-sm" for="range12h">12小时</label>
+                                
+                                <input type="radio" class="btn-check" name="timeRange" id="range1d" value="24" autocomplete="off">
+                                <label class="btn btn-outline-primary btn-sm" for="range1d">1天</label>
+                                
+                                <input type="radio" class="btn-check" name="timeRange" id="rangeCustom" value="custom" autocomplete="off">
+                                <label class="btn btn-outline-primary btn-sm" for="rangeCustom">自定义</label>
+                            </div>
+                            <button class="btn btn-warning btn-sm me-3" id="pauseChartBtn" onclick="toggleChartRefresh()">
+                                <i class="bi bi-pause-fill"></i> 暂停图表刷新
+                            </button>
+                            <small class="text-muted" id="dataRangeInfo">数据范围：加载中...</small>
+                        </div>
+                        <div id="customTimeRange" style="display: none;" class="mb-3">
+                            <div class="row">
+                                <div class="col-md-5">
+                                    <label class="form-label">开始时间</label>
+                                    <input type="datetime-local" class="form-control form-control-sm" id="startTime">
+                                </div>
+                                <div class="col-md-5">
+                                    <label class="form-label">结束时间</label>
+                                    <input type="datetime-local" class="form-control form-control-sm" id="endTime">
+                                </div>
+                                <div class="col-md-2 d-flex align-items-end">
+                                    <button class="btn btn-primary btn-sm" onclick="applyCustomTimeRange()">应用</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div id="historyChart" style="width: 100%; height: 500px;"></div>
+            `;
+            
+            // 绘制历史数据图表
+            if (historyData && historyData.length > 0) {
+                // 延迟初始化图表，确保DOM完全渲染
+                setTimeout(() => {
+                    // 设置当前选中的时间范围
+                    if (customTimeStart) {
+                        // 自定义时间
+                        document.getElementById('rangeCustom').checked = true;
+                        document.getElementById('customTimeRange').style.display = 'block';
+                    } else {
+                        // 预设时间范围
+                        if (currentTimeRange === 1) document.getElementById('range1h').checked = true;
+                        else if (currentTimeRange === 3) document.getElementById('range3h').checked = true;
+                        else if (currentTimeRange === 6) document.getElementById('range6h').checked = true;
+                        else if (currentTimeRange === 12) document.getElementById('range12h').checked = true;
+                        else if (currentTimeRange === 24) document.getElementById('range1d').checked = true;
+                    }
+                    
+                    renderHistoryChart(historyData);
+                    // 图表渲染后设置时间范围选择器
+                    setupTimeRangeSelector();
+                }, 200);
+            } else {
+                document.getElementById('historyChart').innerHTML = 
+                    '<p class="text-muted text-center py-5">暂无历史数据</p>';
+                // 即使没有数据也设置选择器
+                setTimeout(() => {
+                    // 设置默认选中状态
+                    if (customTimeStart) {
+                        document.getElementById('rangeCustom').checked = true;
+                        document.getElementById('customTimeRange').style.display = 'block';
+                    } else {
+                        if (currentTimeRange === 1) document.getElementById('range1h').checked = true;
+                        else if (currentTimeRange === 3) document.getElementById('range3h').checked = true;
+                        else if (currentTimeRange === 6) document.getElementById('range6h').checked = true;
+                        else if (currentTimeRange === 12) document.getElementById('range12h').checked = true;
+                        else if (currentTimeRange === 24) document.getElementById('range1d').checked = true;
+                    }
+                    setupTimeRangeSelector();
+                }, 200);
+            }
+        }
+        
+        // 更新当前指标显示
+        function updateCurrentMetrics(metric) {
+            // 更新CPU
+            const cpuBar = document.querySelector('.metric-cpu');
+            if (cpuBar) {
+                cpuBar.style.width = `${metric.cpu_usage}%`;
+                cpuBar.textContent = `${metric.cpu_usage.toFixed(1)}%`;
+                cpuBar.className = `progress-bar metric-cpu ${metric.cpu_usage > 80 ? 'bg-danger' : metric.cpu_usage > 60 ? 'bg-warning' : 'bg-success'}`;
+            }
+            
+            // 更新内存
+            const memBar = document.querySelector('.metric-mem');
+            if (memBar) {
+                memBar.style.width = `${metric.mem_usage}%`;
+                memBar.textContent = `${metric.mem_usage.toFixed(1)}%`;
+                memBar.className = `progress-bar metric-mem ${metric.mem_usage > 85 ? 'bg-danger' : metric.mem_usage > 60 ? 'bg-warning' : 'bg-success'}`;
+            }
+            const memDetail = document.querySelector('.metric-mem-detail');
+            if (memDetail) {
+                memDetail.textContent = `已用: ${metric.mem_used}MB / 总计: ${metric.mem_total}MB`;
+            }
+            
+            // 更新磁盘
+            const diskBar = document.querySelector('.metric-disk');
+            if (diskBar) {
+                diskBar.style.width = `${metric.disk_usage}%`;
+                diskBar.textContent = `${metric.disk_usage.toFixed(1)}%`;
+                diskBar.className = `progress-bar metric-disk ${metric.disk_usage > 90 ? 'bg-danger' : metric.disk_usage > 60 ? 'bg-warning' : 'bg-success'}`;
+            }
+            const diskDetail = document.querySelector('.metric-disk-detail');
+            if (diskDetail) {
+                diskDetail.textContent = `已用: ${metric.disk_used}MB / 总计: ${metric.disk_total}MB`;
+            }
+            
+            // 更新网速
+            const speedDown = document.querySelector('.metric-speed-down');
+            if (speedDown) {
+                speedDown.textContent = `${metric.net_speed_down || 0} MB/s`;
+            }
+            const speedUp = document.querySelector('.metric-speed-up');
+            if (speedUp) {
+                speedUp.textContent = `${metric.net_speed_up || 0} MB/s`;
+            }
+            
+            // 更新总流量
+            const totalDown = (metric.net_bytes_recv / (1024 * 1024 * 1024)).toFixed(2);
+            const totalUp = (metric.net_bytes_sent / (1024 * 1024 * 1024)).toFixed(2);
+            const totalDownElem = document.querySelector('.metric-total-down');
+            if (totalDownElem) {
+                totalDownElem.textContent = `总下载: ${totalDown} GB`;
+            }
+            const totalUpElem = document.querySelector('.metric-total-up');
+            if (totalUpElem) {
+                totalUpElem.textContent = `总上传: ${totalUp} GB`;
+            }
+            
+            // 更新系统负载
+            const loadElem = document.querySelector('.metric-load');
+            if (loadElem) {
+                loadElem.textContent = metric.load_avg || '-';
+            }
+            
+            // 更新运行时间
+            const uptimeElem = document.querySelector('.metric-uptime');
+            if (uptimeElem) {
+                uptimeElem.textContent = metric.uptime || '-';
+            }
+        }
+
+        // 绘制历史数据图表
+        function renderHistoryChart(data) {
+            const chartDom = document.getElementById('historyChart');
+            if (!chartDom) return;
+            
+            // 销毁旧图表实例（如果存在）
+            if (window.hostDetailChart) {
+                window.hostDetailChart.dispose();
+            }
+            
+            const myChart = echarts.init(chartDom);
+            window.hostDetailChart = myChart;  // 保存实例以便后续销毁
+            
+            // 数据采样：如果数据点太多，按时间间隔采样
+            let sampledData = data;
+            if (data.length > 150) {
+                // 保留大约150个数据点，每N个取一个
+                const step = Math.ceil(data.length / 150);
+                sampledData = data.filter((_, index) => index % step === 0);
+            }
+            
+            // 准备数据 - 保留完整的时间戳用于tooltip
+            const times = sampledData.map(item => {
+                const date = new Date(item.timestamp + ' UTC');
+                return date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            });
+            
+            // 保存完整时间戳用于tooltip
+            const fullTimestamps = sampledData.map(item => item.timestamp);
+            
+            const cpuData = sampledData.map(item => item.cpu_usage ? parseFloat(item.cpu_usage.toFixed(1)) : 0);
+            const memData = sampledData.map(item => item.mem_usage ? parseFloat(item.mem_usage.toFixed(1)) : 0);
+            const diskData = sampledData.map(item => item.disk_usage ? parseFloat(item.disk_usage.toFixed(1)) : 0);
+            
+            // 检测主题
+            const isDark = !document.body.classList.contains('light-theme');
+            const textColor = isDark ? '#e2e8f0' : '#212529';
+            const gridColor = isDark ? '#2d3748' : '#dee2e6';
+            
+            // 计算Y轴最大值：数据最大值+10%，封顶100%
+            const maxCpu = Math.max(...cpuData);
+            const maxMem = Math.max(...memData);
+            const maxDisk = Math.max(...diskData);
+            const dataMax = Math.max(maxCpu, maxMem, maxDisk);
+            const yMax = Math.min(Math.ceil(dataMax * 1.1), 100);  // 最大值+10%，封顶100
+            
+            const option = {
+                title: {
+                    text: `最近1小时趋势 (数据点: ${data.length}, 显示: ${sampledData.length})`,
+                    left: 'center',
+                    textStyle: {
+                        color: textColor,
+                        fontSize: 14
+                    }
+                },
+                tooltip: {
+                    trigger: 'axis',
+                    axisPointer: {
+                        type: 'cross',
+                        label: {
+                            backgroundColor: '#6a7985'
+                        }
+                    },
+                    backgroundColor: isDark ? 'rgba(30, 30, 30, 0.9)' : 'rgba(255, 255, 255, 0.9)',
+                    borderColor: isDark ? '#4a5568' : '#cbd5e0',
+                    borderWidth: 1,
+                    textStyle: {
+                        color: textColor
+                    },
+                    formatter: function(params) {
+                        if (!params || params.length === 0) return '';
+                        
+                        // 获取时间索引
+                        const dataIndex = params[0].dataIndex;
+                        const timestamp = fullTimestamps[dataIndex];
+                        const date = new Date(timestamp + ' UTC');
+                        const timeStr = date.toLocaleString('zh-CN', { 
+                            year: 'numeric',
+                            month: '2-digit', 
+                            day: '2-digit',
+                            hour: '2-digit', 
+                            minute: '2-digit', 
+                            second: '2-digit' 
+                        });
+                        
+                        let result = `<div style="padding: 8px;">`;
+                        result += `<div style="font-weight: bold; margin-bottom: 8px; border-bottom: 1px solid ${gridColor}; padding-bottom: 4px;">${timeStr}</div>`;
+                        
+                        params.forEach(param => {
+                            const color = param.color;
+                            const marker = `<span style="display: inline-block; width: 10px; height: 10px; background-color: ${color}; border-radius: 50%; margin-right: 5px;"></span>`;
+                            result += `<div style="margin: 4px 0;">${marker}${param.seriesName}: <strong>${param.value}%</strong></div>`;
+                        });
+                        
+                        result += `</div>`;
+                        return result;
+                    }
+                },
+                legend: {
+                    data: ['CPU使用率', '内存使用率', '磁盘使用率'],
+                    top: 30,
+                    textStyle: {
+                        color: textColor
+                    }
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '8%',
+                    top: '20%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    boundaryGap: false,
+                    data: times,
+                    axisLabel: {
+                        color: textColor,
+                        rotate: 30,
+                        interval: 'auto',
+                        fontSize: 10,
+                        showMaxLabel: true
+                    },
+                    axisLine: {
+                        lineStyle: {
+                            color: gridColor
+                        }
+                    },
+                    axisTick: {
+                        alignWithLabel: true
+                    }
+                },
+                yAxis: {
+                    type: 'value',
+                    name: '使用率(%)',
+                    max: yMax,
+                    axisLabel: {
+                        color: textColor,
+                        formatter: '{value}%'
+                    },
+                    nameTextStyle: {
+                        color: textColor
+                    },
+                    axisLine: {
+                        lineStyle: {
+                            color: gridColor
+                        }
+                    },
+                    splitLine: {
+                        lineStyle: {
+                            color: gridColor
+                        }
+                    }
+                },
+                dataZoom: [
+                    {
+                        type: 'inside',
+                        start: 0,
+                        end: 100
+                    },
+                    {
+                        start: 0,
+                        end: 100,
+                        textStyle: {
+                            color: textColor
+                        }
+                    }
+                ],
+                series: [
+                    {
+                        name: 'CPU使用率',
+                        type: 'line',
+                        smooth: true,
+                        symbol: 'none',
+                        sampling: 'lttb',
+                        data: cpuData,
+                        itemStyle: {
+                            color: '#3b82f6'
+                        },
+                        lineStyle: {
+                            width: 2
+                        },
+                        areaStyle: {
+                            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                { offset: 0, color: 'rgba(59, 130, 246, 0.3)' },
+                                { offset: 1, color: 'rgba(59, 130, 246, 0.05)' }
+                            ])
+                        },
+                        emphasis: {
+                            focus: 'series'
+                        }
+                    },
+                    {
+                        name: '内存使用率',
+                        type: 'line',
+                        smooth: true,
+                        symbol: 'none',
+                        sampling: 'lttb',
+                        data: memData,
+                        itemStyle: {
+                            color: '#10b981'
+                        },
+                        lineStyle: {
+                            width: 2
+                        },
+                        areaStyle: {
+                            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                { offset: 0, color: 'rgba(16, 185, 129, 0.3)' },
+                                { offset: 1, color: 'rgba(16, 185, 129, 0.05)' }
+                            ])
+                        },
+                        emphasis: {
+                            focus: 'series'
+                        }
+                    },
+                    {
+                        name: '磁盘使用率',
+                        type: 'line',
+                        smooth: true,
+                        symbol: 'none',
+                        sampling: 'lttb',
+                        data: diskData,
+                        itemStyle: {
+                            color: '#f59e0b'
+                        },
+                        lineStyle: {
+                            width: 2
+                        },
+                        areaStyle: {
+                            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                { offset: 0, color: 'rgba(245, 158, 11, 0.3)' },
+                                { offset: 1, color: 'rgba(245, 158, 11, 0.05)' }
+                            ])
+                        },
+                        emphasis: {
+                            focus: 'series'
+                        }
+                    }
+                ]
+            };
+            
+            myChart.setOption(option);
+            
+            // 立即resize一次，确保图表适应容器
+            setTimeout(() => {
+                myChart.resize();
+            }, 100);
+            
+            // 响应窗口大小变化
+            const resizeHandler = () => {
+                if (myChart && !myChart.isDisposed()) {
+                    myChart.resize();
+                }
+            };
+            window.removeEventListener('resize', resizeHandler);
+            window.addEventListener('resize', resizeHandler);
+        }
+        
+        // 更新历史图表数据
+        function updateHistoryChart(data) {
+            if (!window.hostDetailChart || window.hostDetailChart.isDisposed()) {
+                return;
+            }
+            
+            const myChart = window.hostDetailChart;
+            
+            // 数据采样
+            let sampledData = data;
+            if (data.length > 150) {
+                const step = Math.ceil(data.length / 150);
+                sampledData = data.filter((_, index) => index % step === 0);
+            }
+            
+            // 准备数据
+            const times = sampledData.map(item => {
+                const date = new Date(item.timestamp + ' UTC');
+                return date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            });
+            
+            const fullTimestamps = sampledData.map(item => item.timestamp);
+            
+            const cpuData = sampledData.map(item => item.cpu_usage ? parseFloat(item.cpu_usage.toFixed(1)) : 0);
+            const memData = sampledData.map(item => item.mem_usage ? parseFloat(item.mem_usage.toFixed(1)) : 0);
+            const diskData = sampledData.map(item => item.disk_usage ? parseFloat(item.disk_usage.toFixed(1)) : 0);
+            
+            // 检测主题
+            const isDark = !document.body.classList.contains('light-theme');
+            const textColor = isDark ? '#e2e8f0' : '#212529';
+            const gridColor = isDark ? '#2d3748' : '#dee2e6';
+            
+            // 计算Y轴最大值：数据最大值+10%，封顶100%
+            const maxCpu = Math.max(...cpuData);
+            const maxMem = Math.max(...memData);
+            const maxDisk = Math.max(...diskData);
+            const dataMax = Math.max(maxCpu, maxMem, maxDisk);
+            const yMax = Math.min(Math.ceil(dataMax * 1.1), 100);
+            
+            // 更新数据
+            myChart.setOption({
+                title: {
+                    text: `最近1小时趋势 (数据点: ${data.length}, 显示: ${sampledData.length})`,
+                    textStyle: {
+                        color: textColor
+                    }
+                },
+                tooltip: {
+                    backgroundColor: isDark ? 'rgba(30, 30, 30, 0.9)' : 'rgba(255, 255, 255, 0.9)',
+                    borderColor: isDark ? '#4a5568' : '#cbd5e0',
+                    textStyle: {
+                        color: textColor
+                    },
+                    formatter: function(params) {
+                        if (!params || params.length === 0) return '';
+                        
+                        const dataIndex = params[0].dataIndex;
+                        const timestamp = fullTimestamps[dataIndex];
+                        const date = new Date(timestamp + ' UTC');
+                        const timeStr = date.toLocaleString('zh-CN', { 
+                            year: 'numeric',
+                            month: '2-digit', 
+                            day: '2-digit',
+                            hour: '2-digit', 
+                            minute: '2-digit', 
+                            second: '2-digit' 
+                        });
+                        
+                        let result = `<div style="padding: 8px;">`;
+                        result += `<div style="font-weight: bold; margin-bottom: 8px; border-bottom: 1px solid ${gridColor}; padding-bottom: 4px;">${timeStr}</div>`;
+                        
+                        params.forEach(param => {
+                            const color = param.color;
+                            const marker = `<span style="display: inline-block; width: 10px; height: 10px; background-color: ${color}; border-radius: 50%; margin-right: 5px;"></span>`;
+                            result += `<div style="margin: 4px 0;">${marker}${param.seriesName}: <strong>${param.value}%</strong></div>`;
+                        });
+                        
+                        result += `</div>`;
+                        return result;
+                    }
+                },
+                xAxis: {
+                    data: times
+                },
+                yAxis: {
+                    max: yMax
+                },
+                series: [
+                    { data: cpuData },
+                    { data: memData },
+                    { data: diskData }
+                ],
+                // 自动滚动到最新数据，显示最后80%的数据
+                dataZoom: [
+                    {
+                        type: 'inside',
+                        start: 20,
+                        end: 100
+                    },
+                    {
+                        start: 20,
+                        end: 100,
+                        textStyle: {
+                            color: textColor
+                        }
+                    }
+                ]
+            });
+        }
+
+        // 切换图表刷新状态
+        function toggleChartRefresh() {
+            chartRefreshPaused = !chartRefreshPaused;
+            const btn = document.getElementById('pauseChartBtn');
+            
+            if (chartRefreshPaused) {
+                // 暂停状态
+                btn.innerHTML = '<i class="bi bi-play-fill"></i> 恢复图表刷新';
+                btn.classList.remove('btn-warning');
+                btn.classList.add('btn-success');
+            } else {
+                // 运行状态
+                btn.innerHTML = '<i class="bi bi-pause-fill"></i> 暂停图表刷新';
+                btn.classList.remove('btn-success');
+                btn.classList.add('btn-warning');
+                
+                // 恢夏时立即刷新一次图表，加载暂停期间的数据
+                if (currentDetailHostId) {
+                    loadHostDetailData(currentDetailHostId, false);
+                }
+            }
+        }
+
+        // 编辑主机
+        async function editHost(hostId) {
+            try {
+                const response = await API.get(`/api/hosts/${hostId}`);
+                if (response.success) {
+                    const host = response.data;
+                    document.getElementById('edit_host_id').value = host.id;
+                    document.getElementById('edit_ip').value = host.ip;
+                    document.getElementById('edit_port').value = host.port;
+                    document.getElementById('edit_username').value = host.username;
+                    document.getElementById('edit_password').value = '';
+                    document.getElementById('edit_description').value = host.description || '';
+                    document.getElementById('edit_cpu_threshold').value = host.cpu_threshold;
+                    document.getElementById('edit_mem_threshold').value = host.mem_threshold;
+                    document.getElementById('edit_disk_threshold').value = host.disk_threshold;
+                    
+                    const modal = new bootstrap.Modal(document.getElementById('editHostModal'));
+                    modal.show();
+                } else {
+                    Utils.showNotification('加载主机信息失败: ' + response.message, 'danger');
+                }
+            } catch (error) {
+                Utils.showNotification('加载主机信息失败: ' + error.message, 'danger');
+            }
+        }
+
+        // 保存主机编辑
+        async function saveHostEdit() {
+            const hostId = document.getElementById('edit_host_id').value;
+            const data = {
+                port: parseInt(document.getElementById('edit_port').value),
+                username: document.getElementById('edit_username').value,
+                description: document.getElementById('edit_description').value,
+                cpu_threshold: parseInt(document.getElementById('edit_cpu_threshold').value),
+                mem_threshold: parseInt(document.getElementById('edit_mem_threshold').value),
+                disk_threshold: parseInt(document.getElementById('edit_disk_threshold').value)
+            };
+            
+            // 如果填写了新密码，则更新密码
+            const newPassword = document.getElementById('edit_password').value;
+            if (newPassword) {
+                data.password = newPassword;
+            }
+            
+            try {
+                const response = await API.put(`/api/hosts/${hostId}`, data);
+                if (response.success) {
+                    Utils.showNotification('主机更新成功！', 'success');
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('editHostModal'));
+                    modal.hide();
+                    loadHosts();
+                } else {
+                    Utils.showNotification('更新失败: ' + response.message, 'danger');
+                }
+            } catch (error) {
+                Utils.showNotification('更新失败: ' + error.message, 'danger');
+            }
+        }
+
+        // 查看全部告警
+        async function viewAllAlerts() {
+            const modalElement = document.getElementById('allAlertsModal');
+            const modal = new bootstrap.Modal(modalElement);
+            const content = document.getElementById('allAlertsContent');
+            
+            // 显示模态框
+            modal.show();
+            content.innerHTML = '<p class="text-muted text-center">加载中...</p>';
+            
+            try {
+                const response = await API.get('/api/alerts');
+                if (response.success) {
+                    const alerts = response.data;
+                    
+                    if (alerts.length === 0) {
+                        content.innerHTML = '<p class="text-muted text-center">暂无告警</p>';
+                        return;
+                    }
+                    
+                    const typeMap = {
+                        'cpu': 'CPU使用率',
+                        'memory': '内存使用率',
+                        'disk': '磁盘使用率'
+                    };
+                    
+                    content.innerHTML = alerts.map(alert => {
+                        const alertClass = alert.current_value > alert.threshold + 10 ? 'danger' : 'warning';
+                        return `
+                            <div class="alert alert-${alertClass} d-flex align-items-center mb-2" role="alert">
+                                <i class="bi bi-exclamation-circle-fill me-2 fs-5"></i>
+                                <div class="flex-grow-1">
+                                    <strong>${alert.ip}</strong> ${alert.description ? `(${alert.description})` : ''} - 
+                                    ${typeMap[alert.alert_type]} <strong>${alert.current_value.toFixed(1)}%</strong> 
+                                    超过阈值 ${alert.threshold}%
+                                </div>
+                                <small class="text-muted">${Utils.formatTime(alert.created_at)}</small>
+                            </div>
+                        `;
+                    }).join('');
+                } else {
+                    content.innerHTML = `<div class="alert alert-danger">加载失败: ${response.message}</div>`;
+                }
+            } catch (error) {
+                content.innerHTML = `<div class="alert alert-danger">加载失败: ${error.message}</div>`;
+            }
+        }
+
+        // 查看全部状态变更
+        async function viewAllStatusChanges() {
+            const modalElement = document.getElementById('allStatusChangesModal');
+            const modal = new bootstrap.Modal(modalElement);
+            const content = document.getElementById('allStatusChangesContent');
+            
+            // 显示模态框
+            modal.show();
+            content.innerHTML = '<p class="text-muted text-center">加载中...</p>';
+            
+            try {
+                const response = await API.get('/api/status-changes?limit=100');
+                if (response.success) {
+                    const changes = response.data;
+                    
+                    if (changes.length === 0) {
+                        content.innerHTML = '<p class="text-muted text-center">暂无记录</p>';
+                        return;
+                    }
+                    
+                    content.innerHTML = changes.map(change => {
+                        let alertClass, icon, statusText;
+                        
+                        if (change.new_status === 'online') {
+                            alertClass = 'success';
+                            icon = 'arrow-up-circle-fill';
+                            statusText = '上线';
+                        } else if (change.new_status === 'initializing') {
+                            alertClass = 'warning';
+                            icon = 'hourglass-split';
+                            statusText = '初始化中';
+                        } else {
+                            alertClass = 'secondary';
+                            icon = 'arrow-down-circle-fill';
+                            statusText = '离线';
+                        }
+                        
+                        const isOnline = change.new_status === 'online';
+                        
+                        return `
+                            <div class="alert alert-${alertClass} d-flex align-items-center mb-2" role="alert">
+                                <i class="bi bi-${icon} me-2 fs-5"></i>
+                                <div class="flex-grow-1">
+                                    <strong>${change.ip}</strong> ${change.description ? `(${change.description})` : ''} 
+                                    ${change.old_status ? `从 <span class="badge bg-secondary">${change.old_status}</span>` : ''}
+                                    变为 <span class="badge ${isOnline ? 'status-online' : 'status-offline'}">${statusText}</span>
+                                </div>
+                                <small class="text-muted">${Utils.formatDateTime(change.changed_at)}</small>
+                            </div>
+                        `;
+                    }).join('');
+                } else {
+                    content.innerHTML = `<div class="alert alert-danger">加载失败: ${response.message}</div>`;
+                }
+            } catch (error) {
+                content.innerHTML = `<div class="alert alert-danger">加载失败: ${error.message}</div>`;
+            }
+        }
+
+        // 页面加载完成后执行
+        document.addEventListener('DOMContentLoaded', () => {
+            initDefaultThresholds();
+            loadHosts();
+            loadAlerts();
+            loadStatusChanges();
+            
+            // 启动自动刷新（每1秒）
+            setInterval(() => {
+                loadHosts();
+                loadAlerts();
+                loadStatusChanges();
+            }, 1000);
+        });
+
+        // 页面卸载时停止刷新
+        window.addEventListener('beforeunload', () => {
+            // 清理资源
+        });
+    </script>
+
+    <!-- 作者信息 -->
+    <footer class="text-center py-3 mt-5" style="border-top: 1px solid var(--border-color);">
+        <div class="container">
+            <p class="mb-1" style="font-size: 0.9rem;">
+                <i class="bi bi-code-slash"></i> Developed by <strong>tan91</strong>
+            </p>
+            <p class="mb-0" style="font-size: 0.85rem;">
+                <a href="https://github.com/NUDTTAN91" target="_blank" class="text-decoration-none me-3">
+                    <i class="bi bi-github"></i> GitHub
+                </a>
+                <a href="https://blog.csdn.net/ZXW_NUDT" target="_blank" class="text-decoration-none">
+                    <i class="bi bi-journal-text"></i> Blog
+                </a>
+            </p>
+        </div>
+    </footer>
+</body>
+</html>

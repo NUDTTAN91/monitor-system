@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>监控大屏 - 服务器实时监控系统</title>
+    <link href="/static/css/bootstrap.min.css" rel="stylesheet">
+    <link href="/static/css/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0a0e27;
+            --bg-card: #1a1f3a;
+            --bg-card-hover: #252b45;
+            --border-color: #2d3748;
+            --text-primary: #e2e8f0;
+            --text-secondary: #94a3b8;
+            --accent-blue: #3b82f6;
+            --accent-green: #10b981;
+            --accent-yellow: #f59e0b;
+            --accent-red: #ef4444;
+            --accent-cyan: #06b6d4;
+            --accent-purple: #8b5cf6;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0a0e27 0%, #1a1f3a 50%, #0a0e27 100%);
+            color: var(--text-primary);
+            font-family: 'Microsoft YaHei', 'Segoe UI', 'Arial', sans-serif;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* 大屏容器 - 固定16:9比例 */
+        .dashboard-container {
+            width: 1920px;
+            height: 1080px;
+            transform-origin: center center;
+            position: relative;
+            background: linear-gradient(135deg, #0a0e27 0%, #1a1f3a 50%, #0a0e27 100%);
+        }
+
+        /* 导航栏样式 */
+        .navbar {
+            background: rgba(26, 31, 58, 0.95) !important;
+            backdrop-filter: blur(15px);
+            border-bottom: 2px solid var(--accent-blue);
+            box-shadow: 0 4px 20px rgba(59, 130, 246, 0.3);
+            height: 60px;
+            position: relative;
+        }
+
+        .navbar-brand {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--accent-blue) !important;
+            text-shadow: 0 0 10px rgba(59, 130, 246, 0.5);
+        }
+
+        /* 内容区域 */
+        .content-wrapper {
+            height: 1020px;
+            overflow: hidden;
+            padding: 15px 20px;
+        }
+
+        /* 概览卡片样式 */
+        .overview-card {
+            background: linear-gradient(135deg, var(--bg-card) 0%, rgba(26, 31, 58, 0.8) 100%);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 12px;
+            height: 95px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .overview-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, var(--accent-blue), var(--accent-cyan));
+        }
+
+        .overview-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 30px rgba(59, 130, 246, 0.3);
+            border-color: var(--accent-blue);
+        }
+
+        .overview-icon {
+            font-size: 1.4rem;
+            margin-bottom: 2px;
+            opacity: 0.9;
+        }
+
+        .overview-value {
+            font-size: 1.5rem;
+            font-weight: 800;
+            line-height: 1;
+            margin: 3px 0;
+            text-shadow: 0 2px 10px rgba(59, 130, 246, 0.3);
+        }
+
+        .overview-label {
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+            letter-spacing: 0.5px;
+            margin-top: 2px;
+        }
+
+        /* 图表卡片样式 */
+        .chart-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 15px;
+            height: 100%;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .chart-card:hover {
+            box-shadow: 0 8px 25px rgba(59, 130, 246, 0.2);
+            border-color: var(--accent-blue);
+        }
+
+        .chart-card-header {
+            font-size: 1rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            color: var(--text-primary);
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 6px;
+        }
+
+        .chart-card-header i {
+            margin-right: 8px;
+            color: var(--accent-blue);
+        }
+
+        .chart-container {
+            width: 100%;
+            height: 280px;
+        }
+
+        .chart-container-large {
+            width: 100%;
+            height: calc(100% - 38px);
+        }
+
+        /* 主机列表样式 */
+        .host-item {
+            background: rgba(15, 20, 40, 0.6);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 8px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .host-item:hover {
+            background: rgba(59, 130, 246, 0.1);
+            border-color: var(--accent-blue);
+            transform: translateX(5px);
+        }
+
+        .host-item.active {
+            background: rgba(59, 130, 246, 0.2);
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.3);
+        }
+
+        .host-ip {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--accent-blue);
+        }
+
+        .host-desc {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-top: 3px;
+        }
+
+        .host-metrics {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 8px;
+            font-size: 0.8rem;
+        }
+
+        .host-metric-item {
+            text-align: center;
+            flex: 1;
+        }
+
+        .host-metric-value {
+            font-weight: 700;
+            font-size: 1rem;
+        }
+
+        .host-metric-label {
+            color: var(--text-secondary);
+            font-size: 0.7rem;
+            margin-top: 2px;
+        }
+
+        /* 状态徽章 */
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .status-online {
+            background: linear-gradient(135deg, #10b981, #059669);
+            animation: pulse-glow 2s infinite;
+        }
+
+        .status-offline {
+            background: #6b7280;
+        }
+
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 10px rgba(16, 185, 129, 0.5); }
+            50% { box-shadow: 0 0 20px rgba(16, 185, 129, 0.8); }
+        }
+
+        /* 滚动条美化 */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 20, 40, 0.3);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--accent-blue);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--accent-cyan);
+        }
+
+        /* 左侧主机列表卡片 */
+        .host-list-card {
+            height: 100%;
+        }
+
+        /* 主机列表滚动区域 */
+        .hosts-scroll {
+            height: calc(100% - 48px);
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding-right: 10px;
+        }
+
+        /* 右侧图表容器 - 确保总高度一致 */
+        .right-charts-container {
+            height: 100%;
+        }
+
+        .right-charts-wrapper {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .right-chart-top {
+            height: calc(50% - 4px);
+        }
+
+        .right-chart-bottom {
+            height: calc(50% - 4px);
+        }
+
+        /* 中间列容器 */
+        .middle-column-wrapper {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .gauge-row-wrapper {
+            margin-bottom: 8px;
+            flex-shrink: 0;
+        }
+
+        .trend-wrapper {
+            flex: 1;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        /* 中间列容器 - 确保总高度一致 */
+        .middle-column-wrapper {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .gauge-row-wrapper {
+            margin-bottom: 8px;
+            flex-shrink: 0;
+        }
+
+        .trend-wrapper {
+            flex: 1;
+            min-height: 0;
+            max-height: 580px;
+        }
+
+        /* 动画效果 */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        /* 网速显示样式 */
+        .speed-indicator {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 6px;
+            font-size: 0.75rem;
+        }
+
+        .speed-arrow {
+            font-size: 1rem;
+        }
+
+        .speed-value {
+            font-size: 1.1rem;
+            font-weight: 700;
+            font-family: 'Courier New', monospace;
+        }
+
+        /* 移除所有响应式规则 */
+
+        /* 告警信息样式 */
+        .alert-item {
+            background: rgba(15, 20, 40, 0.6);
+            border-left: 3px solid;
+            border-radius: 6px;
+            padding: 8px 10px;
+            margin-bottom: 8px;
+            font-size: 0.75rem;
+            line-height: 1.4;
+        }
+
+        .alert-item.alert-warning {
+            border-color: var(--accent-yellow);
+            background: rgba(245, 158, 11, 0.1);
+        }
+
+        .alert-item.alert-danger {
+            border-color: var(--accent-red);
+            background: rgba(239, 68, 68, 0.1);
+        }
+
+        .alert-item.alert-success {
+            border-color: var(--accent-green);
+            background: rgba(16, 185, 129, 0.1);
+        }
+
+        .alert-item.alert-secondary {
+            border-color: #6b7280;
+            background: rgba(107, 114, 128, 0.1);
+        }
+
+        .alert-item .alert-host {
+            font-weight: 700;
+            color: var(--accent-blue);
+            font-size: 0.8rem;
+        }
+
+        .alert-item .alert-message {
+            color: var(--text-primary);
+            margin: 3px 0;
+        }
+
+        .alert-item .alert-time {
+            color: var(--text-secondary);
+            font-size: 0.7rem;
+        }
+
+        .alerts-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+    </style>
+</head>
+<body>
+    <!-- 大屏容器 -->
+    <div class="dashboard-container" id="dashboardContainer">
+        <!-- 导航栏 -->
+        <nav class="navbar navbar-expand-lg navbar-dark">
+            <div class="container-fluid px-4">
+                <a class="navbar-brand" href="/">
+                    <i class="bi bi-pc-display-horizontal"></i> 服务器实时监控大屏
+                </a>
+                <div class="d-flex align-items-center gap-3">
+                    <span class="text-muted" style="font-size: 0.85rem;">
+                        <i class="bi bi-clock"></i> <span id="currentTime">--</span>
+                    </span>
+                    <a class="btn btn-sm btn-outline-light" href="/">
+                        <i class="bi bi-gear"></i> 主机管理
+                    </a>
+                </div>
+            </div>
+        </nav>
+
+        <!-- 内容区域 -->
+        <div class="content-wrapper">
+            <!-- 顶部概览卡片 -->
+            <div class="row g-2 mb-2">
+                <div class="col-2">
+                    <div class="overview-card">
+                        <div class="overview-icon text-primary">
+                            <i class="bi bi-hdd-network"></i>
+                        </div>
+                        <div class="overview-value text-primary" id="totalHosts">0/0</div>
+                        <div class="overview-label">在线主机</div>
+                    </div>
+                </div>
+                <div class="col-2">
+                    <div class="overview-card">
+                        <div class="overview-icon text-success">
+                            <i class="bi bi-cpu"></i>
+                        </div>
+                        <div class="overview-value text-success" id="avgCpu">-</div>
+                        <div class="overview-label">平均CPU</div>
+                    </div>
+                </div>
+                <div class="col-2">
+                    <div class="overview-card">
+                        <div class="overview-icon text-warning">
+                            <i class="bi bi-memory"></i>
+                        </div>
+                        <div class="overview-value text-warning" id="avgMem">-</div>
+                        <div class="overview-label">平均内存</div>
+                    </div>
+                </div>
+                <div class="col-2">
+                    <div class="overview-card">
+                        <div class="overview-icon text-info">
+                            <i class="bi bi-hdd"></i>
+                        </div>
+                        <div class="overview-value text-info" id="avgDisk">-</div>
+                        <div class="overview-label">平均磁盘</div>
+                    </div>
+                </div>
+                <div class="col-2">
+                    <div class="overview-card">
+                        <div class="overview-icon" style="color: var(--accent-cyan); font-size: 1.2rem; margin-bottom: 1px;">
+                            <i class="bi bi-speedometer2"></i>
+                        </div>
+                        <div class="overview-value" style="color: var(--accent-cyan); font-size: 1.1rem; margin: 2px 0;" id="totalSpeed">
+                            <div style="font-size: 0.65rem; color: var(--text-secondary); margin-bottom: 1px; line-height: 1.2;">
+                                <span style="color: var(--accent-cyan);">↓</span> <span id="totalDown">0</span> MB/s
+                            </div>
+                            <div style="font-size: 0.65rem; color: var(--text-secondary); line-height: 1.2;">
+                                <span style="color: var(--accent-green);">↑</span> <span id="totalUp">0</span> MB/s
+                            </div>
+                        </div>
+                        <div class="overview-label" style="margin-top: 1px;">总网速</div>
+                    </div>
+                </div>
+                <div class="col-2">
+                    <div class="overview-card">
+                        <div class="overview-icon text-danger">
+                            <i class="bi bi-exclamation-triangle"></i>
+                        </div>
+                        <div class="overview-value text-danger" id="totalAlertInfo">0</div>
+                        <div class="overview-label">告警信息</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 主要内容区域 -->
+            <div class="row g-2" style="height: 850px;">
+                <!-- 左侧：主机列表 -->
+                <div class="col-2" style="height: 100%;">
+                    <div class="chart-card host-list-card">
+                        <div class="chart-card-header">
+                            <i class="bi bi-server"></i> 主机列表
+                        </div>
+                        <div class="hosts-scroll" id="hostsList">
+                            <div class="text-center text-muted py-5">
+                                <div class="spinner-border" role="status"></div>
+                                <p class="mt-2">加载中...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 中间：仪表盘和图表 -->
+                <div class="col-7" style="height: 100%;">
+                    <div class="middle-column-wrapper">
+                        <!-- 仪表盘 -->
+                        <div class="gauge-row-wrapper">
+                            <div class="row g-2">
+                                <div class="col-4">
+                                    <div class="chart-card">
+                                        <div class="chart-card-header">
+                                            <i class="bi bi-cpu"></i> CPU
+                                        </div>
+                                        <div class="chart-container" id="cpuGauge"></div>
+                                    </div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="chart-card">
+                                        <div class="chart-card-header">
+                                            <i class="bi bi-memory"></i> 内存
+                                        </div>
+                                        <div class="chart-container" id="memGauge"></div>
+                                    </div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="chart-card">
+                                        <div class="chart-card-header">
+                                            <i class="bi bi-hdd"></i> 磁盘
+                                        </div>
+                                        <div class="chart-container" id="diskGauge"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 历史趋势图 -->
+                        <div class="trend-wrapper">
+                            <div class="chart-card" style="height: 100%;">
+                                <div class="chart-card-header">
+                                    <i class="bi bi-graph-up"></i> 资源使用趋势（最近1小时）
+                                </div>
+                                <div class="chart-container-large" id="trendChart"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 右侧：多主机对比和网络流量 -->
+                <div class="col-3" style="height: 100%;">
+                    <div class="right-charts-container">
+                        <div class="right-charts-wrapper">
+                            <!-- 告警信息 -->
+                            <div class="right-chart-top">
+                                <div class="chart-card" style="height: 100%;">
+                                    <div class="chart-card-header">
+                                        <i class="bi bi-exclamation-triangle"></i> 告警信息
+                                    </div>
+                                    <div class="alerts-scroll" id="alertsArea" style="height: calc(100% - 38px); overflow-y: auto; overflow-x: hidden; padding: 5px;">
+                                        <p class="text-muted text-center">加载中...</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 网络流量 -->
+                            <div class="right-chart-bottom">
+                                <div class="chart-card" style="height: 100%;">
+                                    <div class="chart-card-header">
+                                        <i class="bi bi-activity"></i> 实时网速
+                                    </div>
+                                    <div style="width: 100%; height: calc(100% - 38px);" id="networkChart"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/bootstrap.bundle.min.js"></script>
+    <script src="/static/js/echarts.min.js"></script>
+    <script>
+        // API工具
+        const API = {
+            async get(url) {
+                const response = await fetch(url);
+                return await response.json();
+            }
+        };
+
+        // 全局变量
+        let currentHostId = null;
+        let cpuChart, memChart, diskChart, trendChart, networkChart;
+        let refreshTimer = null;
+        let networkHistory = { down: [], up: [], times: [] };
+
+        // 更新当前时间
+        function updateTime() {
+            const now = new Date();
+            document.getElementById('currentTime').textContent = now.toLocaleString('zh-CN');
+        }
+        setInterval(updateTime, 1000);
+        updateTime();
+
+        // 加载概览数据
+        async function loadOverview() {
+            try {
+                const response = await API.get('/api/dashboard/overview');
+                if (response.success) {
+                    const d = response.data;
+                    document.getElementById('totalHosts').textContent = `${d.online_hosts}/${d.total_hosts}`;
+                    document.getElementById('avgCpu').textContent = `${d.avg_cpu}%`;
+                    document.getElementById('avgMem').textContent = `${d.avg_mem}%`;
+                    document.getElementById('avgDisk').textContent = `${d.avg_disk}%`;
+                    // 注释掉这里，由loadAlerts函数更新
+                    // document.getElementById('totalAlertInfo').textContent = d.active_alerts;
+                }
+            } catch (error) {
+                console.error('加载概览失败:', error);
+            }
+        }
+
+        // 加载主机列表
+        async function loadHosts() {
+            try {
+                const response = await API.get('/api/dashboard/hosts');
+                if (!response.success) return;
+
+                const hosts = response.data;
+                const container = document.getElementById('hostsList');
+
+                if (hosts.length === 0) {
+                    container.innerHTML = '<div class="text-center text-muted py-5">暂无主机</div>';
+                    return;
+                }
+
+                // 计算总网速
+                let totalDown = 0, totalUp = 0;
+                hosts.forEach(h => {
+                    totalDown += h.net_speed_down || 0;
+                    totalUp += h.net_speed_up || 0;
+                });
+                document.getElementById('totalDown').textContent = totalDown.toFixed(2);
+                document.getElementById('totalUp').textContent = totalUp.toFixed(2);
+
+                // 渲染主机列表
+                container.innerHTML = hosts.map(host => `
+                    <div class="host-item ${host.id === currentHostId ? 'active' : ''}" onclick="selectHost(${host.id})">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div class="host-ip">${host.ip}</div>
+                            <span class="status-badge ${host.status === 'online' ? 'status-online' : 'status-offline'}">
+                                ${host.status === 'online' ? '在线' : '离线'}
+                            </span>
+                        </div>
+                        <div class="host-desc">${host.description || '无备注'}</div>
+                        <div class="host-metrics">
+                            <div class="host-metric-item">
+                                <div class="host-metric-value text-success">${host.cpu_usage}%</div>
+                                <div class="host-metric-label">CPU</div>
+                            </div>
+                            <div class="host-metric-item">
+                                <div class="host-metric-value text-warning">${host.mem_usage}%</div>
+                                <div class="host-metric-label">内存</div>
+                            </div>
+                            <div class="host-metric-item">
+                                <div class="host-metric-value text-info">${host.disk_usage}%</div>
+                                <div class="host-metric-label">磁盘</div>
+                            </div>
+                        </div>
+                        <div class="speed-indicator">
+                            <span class="speed-arrow text-primary">↓</span>
+                            <span class="speed-value text-primary">${host.net_speed_down.toFixed(2)}</span>
+                            <span class="text-white" style="font-size: 0.8rem;">MB/s</span>
+                            <span class="speed-arrow text-success ms-2">↑</span>
+                            <span class="speed-value text-success">${host.net_speed_up.toFixed(2)}</span>
+                            <span class="text-white" style="font-size: 0.8rem;">MB/s</span>
+                        </div>
+                    </div>
+                `).join('');
+
+                // 默认选中第一个
+                if (!currentHostId && hosts.length > 0) {
+                    currentHostId = hosts[0].id;
+                    await loadHostData(currentHostId);
+                }
+
+                // 更新主机对比图
+                updateCompareChart(hosts);
+            } catch (error) {
+                console.error('加载主机列表失败:', error);
+            }
+        }
+
+        // 选择主机
+        async function selectHost(hostId) {
+            currentHostId = hostId;
+            await loadHostData(hostId);
+            await loadHosts(); // 重新渲染以更新active状态
+        }
+
+        // 加载主机数据
+        async function loadHostData(hostId) {
+            try {
+                // 加载当前指标
+                const hostsResponse = await API.get('/api/dashboard/hosts');
+                if (hostsResponse.success) {
+                    const host = hostsResponse.data.find(h => h.id === hostId);
+                    if (host) {
+                        updateGauges(host);
+                        updateNetworkChart(host);
+                    }
+                }
+
+                // 加载历史数据
+                const historyResponse = await API.get(`/api/dashboard/history/${hostId}?hours=1`);
+                if (historyResponse.success) {
+                    updateTrendChart(historyResponse.data);
+                }
+            } catch (error) {
+                console.error('加载主机数据失败:', error);
+            }
+        }
+
+        // 更新仪表盘
+        function updateGauges(host) {
+            const getGaugeOption = (name, value, color) => ({
+                series: [{
+                    type: 'gauge',
+                    startAngle: 200,
+                    endAngle: -20,
+                    min: 0,
+                    max: 100,
+                    itemStyle: { color: color },
+                    progress: { show: true, width: 12 },
+                    pointer: { show: false },
+                    axisLine: { lineStyle: { width: 12, color: [[1, 'rgba(255,255,255,0.1)']] } },
+                    axisTick: { show: false },
+                    splitLine: { show: false },
+                    axisLabel: { show: false },
+                    detail: {
+                        valueAnimation: true,
+                        formatter: '{value}%',
+                        color: color,
+                        fontSize: 28,
+                        fontWeight: 'bold',
+                        offsetCenter: [0, '0%']
+                    },
+                    data: [{ value: value, name: name }]
+                }]
+            });
+
+            if (!cpuChart) cpuChart = echarts.init(document.getElementById('cpuGauge'));
+            cpuChart.setOption(getGaugeOption('CPU', host.cpu_usage, '#10b981'));
+
+            if (!memChart) memChart = echarts.init(document.getElementById('memGauge'));
+            memChart.setOption(getGaugeOption('内存', host.mem_usage, '#f59e0b'));
+
+            if (!diskChart) diskChart = echarts.init(document.getElementById('diskGauge'));
+            diskChart.setOption(getGaugeOption('磁盘', host.disk_usage, '#3b82f6'));
+        }
+
+        // 更新趋势图
+        function updateTrendChart(data) {
+            if (!trendChart) trendChart = echarts.init(document.getElementById('trendChart'));
+
+            const times = data.map(d => new Date(d.timestamp + ' UTC').toLocaleTimeString('zh-CN', {hour: '2-digit', minute: '2-digit'}));
+            const cpuData = data.map(d => d.cpu_usage);
+            const memData = data.map(d => d.mem_usage);
+            const diskData = data.map(d => d.disk_usage);
+
+            trendChart.setOption({
+                tooltip: { trigger: 'axis', axisPointer: { type: 'cross' } },
+                legend: { data: ['CPU', '内存', '磁盘'], top: 0, textStyle: { color: '#e2e8f0' } },
+                grid: { 
+                    left: '3%', 
+                    right: '4%', 
+                    bottom: '8%', 
+                    top: '15%', 
+                    containLabel: true,
+                    borderColor: '#2d3748',
+                    borderWidth: 1,
+                    show: true
+                },
+                xAxis: { 
+                    type: 'category', 
+                    data: times, 
+                    axisLabel: { color: '#94a3b8' },
+                    axisLine: { lineStyle: { color: '#2d3748' } },
+                    axisTick: { lineStyle: { color: '#2d3748' } }
+                },
+                yAxis: { 
+                    type: 'value', 
+                    max: 100, 
+                    axisLabel: { color: '#94a3b8', formatter: '{value}%' }, 
+                    splitLine: { lineStyle: { color: '#2d3748' } },
+                    axisLine: { show: true, lineStyle: { color: '#2d3748' } },
+                    axisTick: { show: true, lineStyle: { color: '#2d3748' } }
+                },
+                series: [
+                    { name: 'CPU', type: 'line', smooth: true, symbol: 'none', data: cpuData, itemStyle: { color: '#10b981' }, areaStyle: { color: 'rgba(16, 185, 129, 0.2)' } },
+                    { name: '内存', type: 'line', smooth: true, symbol: 'none', data: memData, itemStyle: { color: '#f59e0b' }, areaStyle: { color: 'rgba(245, 158, 11, 0.2)' } },
+                    { name: '磁盘', type: 'line', smooth: true, symbol: 'none', data: diskData, itemStyle: { color: '#3b82f6' }, areaStyle: { color: 'rgba(59, 130, 246, 0.2)' } }
+                ]
+            });
+        }
+
+        // 加载告警信息（包括告警和状态变更）
+        async function loadAlerts() {
+            try {
+                // 并行加载告警和状态变更（不限制条数）
+                const [alertsResponse, changesResponse] = await Promise.all([
+                    API.get('/api/alerts'),
+                    API.get('/api/status-changes')  // 移除limit参数，获取全部
+                ]);
+                
+                const alerts = alertsResponse.success ? alertsResponse.data : [];
+                const changes = changesResponse.success ? changesResponse.data : [];
+                
+                // 更新顶部概览卡片的总数（告警 + 状态变更）
+                const totalCount = alerts.length + changes.length;
+                document.getElementById('totalAlertInfo').textContent = totalCount;
+                
+                renderAlertInfo(alerts, changes);
+            } catch (error) {
+                console.error('加载告警信息失败:', error);
+            }
+        }
+
+        // 渲染告警信息（告警+状态变更）
+        function renderAlertInfo(alerts, changes) {
+            const container = document.getElementById('alertsArea');
+            
+            if (alerts.length === 0 && changes.length === 0) {
+                container.innerHTML = '<p class="text-muted text-center" style="margin-top: 20px;">暂无信息</p>';
+                return;
+            }
+
+            // 合并告警和状态变更，添加时间戳用于排序
+            const allItems = [];
+            
+            const typeMap = {
+                'cpu': 'CPU使用率',
+                'memory': '内存使用率',
+                'disk': '磁盘使用率'
+            };
+            
+            // 添加告警
+            alerts.forEach(alert => {
+                allItems.push({
+                    type: 'alert',
+                    timestamp: new Date(alert.created_at + ' UTC'),
+                    data: alert
+                });
+            });
+            
+            // 添加状态变更
+            changes.forEach(change => {
+                allItems.push({
+                    type: 'change',
+                    timestamp: new Date(change.changed_at + ' UTC'),
+                    data: change
+                });
+            });
+            
+            // 按时间降序排序（新到旧）
+            allItems.sort((a, b) => b.timestamp - a.timestamp);
+            
+            // 渲染所有项
+            const html = allItems.map(item => {
+                if (item.type === 'alert') {
+                    const alert = item.data;
+                    const alertClass = alert.current_value > alert.threshold + 10 ? 'alert-danger' : 'alert-warning';
+                    const formattedTime = formatDateTime(alert.created_at);
+
+                    return `
+                        <div class="alert-item ${alertClass}">
+                            <div class="alert-host">
+                                <i class="bi bi-exclamation-circle-fill"></i> ${alert.ip}
+                            </div>
+                            <div class="alert-message">
+                                ${typeMap[alert.alert_type]} <strong>${alert.current_value.toFixed(1)}%</strong> 超过阈值 ${alert.threshold}%
+                            </div>
+                            <div class="alert-time">${formattedTime}</div>
+                        </div>
+                    `;
+                } else {
+                    const change = item.data;
+                    let alertClass, icon, statusText;
+                    
+                    if (change.new_status === 'online') {
+                        alertClass = 'alert-success';
+                        icon = 'arrow-up-circle-fill';
+                        statusText = '上线';
+                    } else if (change.new_status === 'initializing') {
+                        alertClass = 'alert-warning';
+                        icon = 'hourglass-split';
+                        statusText = '初始化中';
+                    } else {
+                        alertClass = 'alert-secondary';
+                        icon = 'arrow-down-circle-fill';
+                        statusText = '离线';
+                    }
+                    
+                    const formattedTime = formatDateTime(change.changed_at);
+
+                    return `
+                        <div class="alert-item ${alertClass}">
+                            <div class="alert-host">
+                                <i class="bi bi-${icon}"></i> ${change.ip}
+                            </div>
+                            <div class="alert-message">
+                                状态变为 <strong>${statusText}</strong>
+                            </div>
+                            <div class="alert-time">${formattedTime}</div>
+                        </div>
+                    `;
+                }
+            }).join('');
+            
+            container.innerHTML = html;
+        }
+
+        // 格式化时间为"XX分钟前"
+        function formatTimeAgo(timestamp) {
+            const now = new Date();
+            const time = new Date(timestamp);
+            const diff = Math.floor((now - time) / 1000); // 秒
+
+            if (diff < 60) return '刚刚';
+            if (diff < 3600) return `${Math.floor(diff / 60)}分钟前`;
+            if (diff < 86400) return `${Math.floor(diff / 3600)}小时前`;
+            return `${Math.floor(diff / 86400)}天前`;
+        }
+
+        // 格式化时间为 YYYY-MM-DD HH:MM:SS
+        function formatDateTime(timestamp) {
+            // SQLite返回的是UTC时间，需要添加' UTC'后缀
+            const date = new Date(timestamp + ' UTC');
+            
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            const hours = String(date.getHours()).padStart(2, '0');
+            const minutes = String(date.getMinutes()).padStart(2, '0');
+            const seconds = String(date.getSeconds()).padStart(2, '0');
+            
+            return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+        }
+
+        // 更新网络流量图
+        function updateNetworkChart(host) {
+            if (!networkChart) networkChart = echarts.init(document.getElementById('networkChart'));
+
+            // 保留最近20个数据点
+            networkHistory.down.push(host.net_speed_down);
+            networkHistory.up.push(host.net_speed_up);
+            networkHistory.times.push(new Date().toLocaleTimeString('zh-CN', {hour: '2-digit', minute: '2-digit', second: '2-digit'}));
+
+            if (networkHistory.down.length > 20) {
+                networkHistory.down.shift();
+                networkHistory.up.shift();
+                networkHistory.times.shift();
+            }
+
+            networkChart.setOption({
+                tooltip: { trigger: 'axis', axisPointer: { type: 'cross' } },
+                legend: { data: ['下载', '上传'], top: 0, textStyle: { color: '#e2e8f0' } },
+                grid: { 
+                    left: '10%', 
+                    right: '5%', 
+                    bottom: '10%', 
+                    top: '20%', 
+                    containLabel: true,
+                    borderColor: '#2d3748',
+                    borderWidth: 1,
+                    show: true
+                },
+                xAxis: { 
+                    type: 'category', 
+                    data: networkHistory.times, 
+                    axisLabel: { color: '#94a3b8', rotate: 30, fontSize: 9 },
+                    axisLine: { show: true, lineStyle: { color: '#2d3748' } },
+                    axisTick: { show: true, lineStyle: { color: '#2d3748' } }
+                },
+                yAxis: { 
+                    type: 'value', 
+                    axisLabel: { color: '#94a3b8', formatter: '{value}' }, 
+                    splitLine: { lineStyle: { color: '#2d3748' } },
+                    axisLine: { show: true, lineStyle: { color: '#2d3748' } },
+                    axisTick: { show: true, lineStyle: { color: '#2d3748' } }
+                },
+                series: [
+                    { name: '下载', type: 'line', smooth: true, symbol: 'none', data: networkHistory.down, itemStyle: { color: '#06b6d4' }, areaStyle: { color: 'rgba(6, 182, 212, 0.3)' } },
+                    { name: '上传', type: 'line', smooth: true, symbol: 'none', data: networkHistory.up, itemStyle: { color: '#8b5cf6' }, areaStyle: { color: 'rgba(139, 92, 246, 0.3)' } }
+                ]
+            });
+        }
+
+        // 窗口大小改变时重绘
+        window.addEventListener('resize', () => {
+            if (cpuChart) cpuChart.resize();
+            if (memChart) memChart.resize();
+            if (diskChart) diskChart.resize();
+            if (trendChart) trendChart.resize();
+            if (networkChart) networkChart.resize();
+        });
+
+        // 页面加载完成
+        document.addEventListener('DOMContentLoaded', () => {
+            // 自动缩放大屏以适应浏览器窗口
+            scaleScreen();
+            window.addEventListener('resize', scaleScreen);
+
+            loadOverview();
+            loadHosts();
+            loadAlerts();
+
+            // 每0.5秒刷新（实时更新）
+            refreshTimer = setInterval(() => {
+                loadOverview();
+                loadHosts();
+                loadAlerts();
+                if (currentHostId) loadHostData(currentHostId);
+            }, 500);
+        });
+
+        // 缩放大屏以适应窗口
+        function scaleScreen() {
+            const container = document.getElementById('dashboardContainer');
+            const windowWidth = window.innerWidth;
+            const windowHeight = window.innerHeight;
+            
+            const scaleX = windowWidth / 1920;
+            const scaleY = windowHeight / 1080;
+            const scale = Math.min(scaleX, scaleY);
+            
+            container.style.transform = `scale(${scale})`;
+        }
+
+        // 页面卸载时清理
+        window.addEventListener('beforeunload', () => {
+            if (refreshTimer) clearInterval(refreshTimer);
+        });
+    </script>
+
+    <!-- 作者信息 -->
+    <div style="position: fixed; bottom: 10px; right: 20px; font-size: 0.75rem; color: rgba(226, 232, 240, 0.6); z-index: 9999; text-align: right;">
+        <div style="margin-bottom: 3px;">
+            <i class="bi bi-code-slash"></i> Developed by <strong>tan91</strong>
+        </div>
+        <div>
+            <a href="https://github.com/NUDTTAN91" target="_blank" style="color: rgba(59, 130, 246, 0.8); text-decoration: none; margin-right: 8px;">
+                <i class="bi bi-github"></i> GitHub
+            </a>
+            <a href="https://blog.csdn.net/ZXW_NUDT" target="_blank" style="color: rgba(59, 130, 246, 0.8); text-decoration: none;">
+                <i class="bi bi-journal-text"></i> Blog
+            </a>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,252 @@
+/* 默认主题变量 */
+:root {
+    --bg-dark: #f8f9fa;
+    --bg-card: #ffffff;
+    --bg-card-hover: #f8f9fa;
+    --border-color: #dee2e6;
+    --text-primary: #212529;
+    --text-secondary: #6c757d;
+    --accent-blue: #0d6efd;
+    --accent-green: #198754;
+    --accent-yellow: #ffc107;
+    --accent-red: #dc3545;
+}
+
+/* 主题变量 - 深色主题 */
+:root[data-theme="dark"] {
+    --bg-dark: #0f1419;
+    --bg-card: #1a1f2e;
+    --bg-card-hover: #252b3b;
+    --border-color: #2d3748;
+    --text-primary: #e2e8f0;
+    --text-secondary: #a0aec0;
+    --accent-blue: #3b82f6;
+    --accent-green: #10b981;
+    --accent-yellow: #f59e0b;
+    --accent-red: #ef4444;
+}
+
+/* 主题变量 - 浅色主题 */
+:root[data-theme="light"] {
+    --bg-dark: #f8f9fa;
+    --bg-card: #ffffff;
+    --bg-card-hover: #f8f9fa;
+    --border-color: #dee2e6;
+    --text-primary: #212529;
+    --text-secondary: #6c757d;
+    --accent-blue: #0d6efd;
+    --accent-green: #198754;
+    --accent-yellow: #ffc107;
+    --accent-red: #dc3545;
+}
+
+/* 全局样式 */
+body {
+    background: var(--bg-dark);
+    color: var(--text-primary);
+    font-family: 'Microsoft YaHei', 'Segoe UI', sans-serif;
+    min-height: 100vh;
+    transition: background 0.3s ease, color 0.3s ease;
+}
+
+/* 导航栏 */
+.navbar {
+    background: var(--bg-card) !important;
+    border-bottom: 2px solid var(--accent-blue);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    transition: background 0.3s ease;
+}
+
+.navbar-brand {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--accent-blue) !important;
+}
+
+.nav-link {
+    color: var(--text-primary) !important;
+    font-weight: 500;
+    transition: color 0.3s ease;
+}
+
+.nav-link:hover, .nav-link.active {
+    color: var(--accent-blue) !important;
+}
+
+/* 卡片 */
+.card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.card:hover {
+    transform: translateY(-2px);
+    background: var(--bg-card-hover);
+    box-shadow: 0 4px 16px rgba(59, 130, 246, 0.15);
+}
+
+.card-header {
+    background: transparent;
+    border-bottom: 1px solid var(--border-color);
+    font-weight: 600;
+    font-size: 1.1rem;
+    color: var(--text-primary);
+}
+
+/* 表单 */
+.form-control, .form-select {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+    transition: all 0.3s ease;
+}
+
+.form-control:focus, .form-select:focus {
+    background: var(--bg-card);
+    border-color: var(--accent-blue);
+    color: var(--text-primary);
+    box-shadow: 0 0 0 0.2rem rgba(59, 130, 246, 0.25);
+}
+
+.form-label {
+    color: var(--text-primary);
+    font-weight: 500;
+}
+
+/* 按钮 */
+.btn-primary {
+    background: linear-gradient(135deg, var(--accent-blue) 0%, #2563eb 100%);
+    border: none;
+    font-weight: 600;
+    transition: all 0.3s ease;
+}
+
+.btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+}
+
+/* 表格 */
+.table {
+    color: var(--text-primary);
+}
+
+.table thead {
+    background: var(--bg-card-hover);
+    color: var(--text-primary);
+}
+
+.table-hover tbody tr:hover {
+    background-color: var(--bg-card-hover);
+}
+
+/* 徽章 */
+.status-online {
+    background: var(--accent-green);
+    animation: pulse 2s infinite;
+}
+
+.status-offline {
+    background: var(--accent-red);
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.7; }
+}
+
+/* 指标卡片 */
+.metric-card {
+    background: var(--bg-card);
+    border-left: 4px solid var(--accent-blue);
+}
+
+.metric-value {
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: var(--accent-blue);
+}
+
+/* 图表容器 */
+.chart-container {
+    position: relative;
+    height: 300px;
+    background: var(--bg-card-hover);
+    border-radius: 8px;
+    padding: 15px;
+    border: 1px solid var(--border-color);
+}
+
+/* 主题切换按钮 */
+.theme-toggle {
+    cursor: pointer;
+    font-size: 1.2rem;
+    padding: 0.5rem 1rem;
+    border-radius: 8px;
+    transition: all 0.3s ease;
+}
+
+.theme-toggle:hover {
+    background: var(--bg-card-hover);
+}
+
+/* 页面标题 */
+.page-title {
+    color: var(--text-primary);
+    font-weight: 700;
+    margin-bottom: 1.5rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 3px solid var(--accent-blue);
+    display: inline-block;
+}
+
+/* 滚动条美化 */
+::-webkit-scrollbar {
+    width: 10px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--bg-dark);
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--border-color);
+    border-radius: 5px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--text-secondary);
+}
+
+/* 告警样式 */
+.alert {
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+}
+
+/* 深色主题特定样式 */
+[data-theme="dark"] .table {
+    --bs-table-bg: rgba(26, 31, 46, 0.6);
+    --bs-table-striped-bg: rgba(45, 55, 72, 0.6);
+    --bs-table-hover-bg: rgba(59, 130, 246, 0.1);
+}
+
+[data-theme="dark"] body {
+    background: linear-gradient(135deg, #0f1419 0%, #1a1f2e 100%);
+}
+
+/* 浅色主题特定样式 */
+[data-theme="light"] body {
+    background: linear-gradient(135deg, #f5f7fa 0%, #e9ecef 100%);
+}
+
+[data-theme="light"] .navbar {
+    background: #ffffff !important;
+}
+
+[data-theme="light"] .card-header {
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+}
